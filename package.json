@@ -1,7 +1,7 @@
 {
   "name": "scrollib",
   "private": true,
-  "description": "Scrollib : réviser les cours d'Admifrib en scrollant.",
+  "description": "Scrollib : réviser les cours d'Admifreeble en scrollant.",
   "scripts": {
     "cours": "node tools/build-data.cjs ../admifreeble data"
   },

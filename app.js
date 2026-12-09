@@ -1,9 +1,9 @@
-/* Scrollib : réviser les cours d'Admifrib en scrollant.
+/* Scrollib : réviser les cours d'Admifreeble en scrollant.
  *
- * - Contenu : data/courses.json + data/cards-<matière>.json (extraits d'Admifrib par tools/build-data.cjs).
- * - Comptes : Firebase Auth du projet Admifrib (mêmes identifiants).
+ * - Contenu : data/courses.json + data/cards-<matière>.json (extraits d'Admifreeble par tools/build-data.cjs).
+ * - Comptes : Firebase Auth du projet Admifreeble (mêmes identifiants).
  * - Sauvegarde : UN document Firestore par compte, scrollib/{uid}, écrit au plus toutes les 30 s.
- *   La progression Admifrib (users/{uid}) est seulement LUE, jamais modifiée.
+ *   La progression Admifreeble (users/{uid}) est seulement LUE, jamais modifiée.
  * - Algorithme : répétition espacée. Les « Je sais pas » reviennent vite, les « Je sais » s'espacent
  *   (20 min, 1 j, 3 j, 8 j, 3 sem., 2 mois), les cartes jamais vues sont mélangées au reste.
  */
@@ -13,7 +13,7 @@ import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut }
 import { getFirestore, doc, getDoc, setDoc, serverTimestamp }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-const DOMAIN = "fiches-ieseg.example.com";          // comme Admifrib : adresse fictive, aucun e-mail envoyé
+const DOMAIN = "fiches-ieseg.example.com";          // comme Admifreeble : adresse fictive, aucun e-mail envoyé
 const ADMI = (window.ADMIFRIB_URL || "https://mart123z.github.io/admifreeble/").replace(/\/?$/, "/");
 const SAVE_EVERY = 30000;                           // au plus une écriture Firestore toutes les 30 s
 const MIN = 60000, DAY = 86400000;
@@ -50,7 +50,7 @@ const S = {
   byId: new Map(),            // id → carte (matières chargées)
   st: { cards: {}, likes: {}, settings: null, v: 1 },   // progression Scrollib
   dirty: false, saveTimer: null, lastSave: 0,
-  admi: null, admiAt: 0,      // progression Admifrib (lecture seule)
+  admi: null, admiAt: 0,      // progression Admifreeble (lecture seule)
   session: null,              // { label, ids:Set } ou { label, chapters:Set }
   recent: [], streak: [],     // cartes montrées récemment (évite les répétitions)
   requeue: new Map(),         // id → nb de cartes avant de la remontrer (« Je sais pas »)
@@ -65,7 +65,7 @@ function defaultSettings() {
   return { sem, courses: S.data.courses.filter(c => c.sem === sem && c.n).map(c => c.id), types: TYPES.map(t => t.k), useAdmi: false };
 }
 
-/* ---------- Formules (KaTeX), comme Admifrib : ¤…¤, ¤¤…¤¤, ⟦…⟧, ⟦⟦…⟧⟧ ---------- */
+/* ---------- Formules (KaTeX), comme Admifreeble : ¤…¤, ¤¤…¤¤, ⟦…⟧, ⟦⟦…⟧⟧ ---------- */
 const texCache = new Map();
 function tex(html) {
   const s = String(html == null ? "" : html);
@@ -87,7 +87,7 @@ function toast(msg) {
 
 /* =====================================================================
    Sauvegarde : localStorage tout de suite, Firestore au plus toutes les 30 s
-   (clé « scrollib:… » : jamais « fiche-… » ni « hub-… », réservées à Admifrib)
+   (clé « scrollib:… » : jamais « fiche-… » ni « hub-… », réservées à Admifreeble)
    ===================================================================== */
 const LS = () => "scrollib:" + S.uid;
 function packCards(o) {           // { id: {b,d,n,l} } → { id: [b, d en minutes, n, l] } (document plus léger)
@@ -195,13 +195,13 @@ function weight(k, t) {
   if (settings().useAdmi && S.admi) w *= admiBoost(k);
   return Math.max(w, 0.005);
 }
-/* Option « Utiliser ma progression Admifrib » (désactivée par défaut). */
+/* Option « Utiliser ma progression Admifreeble » (désactivée par défaut). */
 function admiBoost(k) {
   const a = S.admi, st = a.status[k.ch];
   let m = st === "redo" ? 3 : st === "todo" ? 1.4 : st === "doing" ? 1.3 : st === "done" ? 0.6 : 1;
   const p = a.chapters[k.ch];
   if (p && p.pct !== null && p.pct < 60) m *= 1.6;
-  if (k.t === "fc" && p && p.known && p.known.has(k.fi)) m *= 0.4;   // flashcard déjà maîtrisée dans Admifrib
+  if (k.t === "fc" && p && p.known && p.known.has(k.fi)) m *= 0.4;   // flashcard déjà maîtrisée dans Admifreeble
   return m;
 }
 function pick(list, t) {
@@ -313,7 +313,7 @@ function slideHTML(k) {
     <div class="slide-in"><div class="kick">${kickOf(k)}</div><div class="body">${body}</div></div>
     <div class="rail">
       <button type="button" class="rail-b${liked}" data-like aria-pressed="${!!liked}" aria-label="J’aime"><span class="glass round">${ICON.heart}</span>J’aime</button>
-      <a class="rail-b" href="${ADMI}#${encodeURIComponent(k.ch)}" target="_blank" rel="noopener" aria-label="Ouvrir ce chapitre dans Admifrib"><span class="glass round">${ICON.book}</span>Cours</a>
+      <a class="rail-b" href="${ADMI}#${encodeURIComponent(k.ch)}" target="_blank" rel="noopener" aria-label="Ouvrir ce chapitre dans Admifreeble"><span class="glass round">${ICON.book}</span>Cours</a>
     </div>
     ${acts}
   </section>`;
@@ -503,7 +503,7 @@ function renderSheet() {
   const cs = S.data.courses.filter(c => c.sem === d.sem);
   $("#courses-lbl").textContent = "Matières du S" + d.sem;
   $("#courses").innerHTML = cs.length ? cs.map(c => `<button type="button" class="cbtn" style="--cc:${c.bg}" data-course="${c.id}" aria-pressed="${d.courses.includes(c.id)}" ${c.n ? "" : "disabled"}><i></i>${esc(c.short)} <small>${c.n}</small></button>`).join("")
-    : `<p class="note" style="margin:0">Pas encore de cours pour le S${d.sem} sur Admifrib. Ils apparaîtront ici dès qu’ils y seront ajoutés.</p>`;
+    : `<p class="note" style="margin:0">Pas encore de cours pour le S${d.sem} sur Admifreeble. Ils apparaîtront ici dès qu’ils y seront ajoutés.</p>`;
   $("#all-courses").hidden = !cs.length;
   const allOn = cs.filter(c => c.n).every(c => d.courses.includes(c.id));
   $("#all-courses").textContent = allOn ? "Tout décocher" : "Tout cocher";
@@ -576,7 +576,7 @@ function renderPrefs() {
   const n = s.courses.filter(id => (courseOf(id) || {}).sem === s.sem).length;
   $("#pref-courses-v").textContent = "S" + s.sem + " · " + n + " matière" + (n > 1 ? "s" : "");
   $("#acct-name").textContent = S.name;
-  $("#pref-about").textContent = "Scrollib · " + S.data.total.toLocaleString("fr-FR") + " cartes tirées d’Admifrib.";
+  $("#pref-about").textContent = "Scrollib · " + S.data.total.toLocaleString("fr-FR") + " cartes tirées d’Admifreeble.";
 }
 $("#pref-theme").addEventListener("click", e => {
   const b = e.target.closest("[data-theme-v]"); if (!b) return;
@@ -588,7 +588,7 @@ $("#pref-cards").addEventListener("click", e => {
 });
 $("#use-admi").addEventListener("change", async e => {
   settings().useAdmi = e.target.checked; markDirty();
-  if (e.target.checked) { try { await loadAdmi(); toast("Le scroll tient compte de ta progression Admifrib"); } catch (er) { toast("Progression Admifrib illisible pour l’instant (hors ligne ?)"); } }
+  if (e.target.checked) { try { await loadAdmi(); toast("Le scroll tient compte de ta progression Admifreeble"); } catch (er) { toast("Progression Admifreeble illisible pour l’instant (hors ligne ?)"); } }
 });
 $("#pref-courses").onclick = openSheet;
 
@@ -683,7 +683,7 @@ function itemHTML(k) {
   return `<li><button type="button" class="item" data-card="${esc(k.id)}" style="--cc:${c.bg}"><span class="dot"></span><span class="it"><b>${esc(title)}</b><small>${esc(info)}</small></span></button></li>`;
 }
 
-/* ---------- Progression Admifrib (lecture seule du document users/{uid}) ---------- */
+/* ---------- Progression Admifreeble (lecture seule du document users/{uid}) ---------- */
 async function loadAdmi(force) {
   if (!force && S.admi && now() - S.admiAt < 5 * MIN) return S.admi;
   let data = {};
@@ -700,7 +700,7 @@ async function loadAdmi(force) {
     let done = 0, pts = 0, tot = 0;
     (m.series || []).forEach(s => { const b = J("fiche-" + m.fid + "-" + s.key, null); if (b !== null && b !== undefined) { done++; pts += +b || 0; tot += s.n; } });
     const ns = (m.series || []).length;
-    // même calcul qu'Admifrib : moitié flashcards maîtrisées, moitié séries de QCM faites
+    // même calcul qu'Admifreeble : moitié flashcards maîtrisées, moitié séries de QCM faites
     const f = fc ? Math.min(1, k / fc) : null, q = ns ? Math.min(1, done / ns) : null;
     let d01 = h.final ? (q === null ? 0 : q) : (f === null && q === null ? 0 : f === null ? q : q === null ? f : (f + q) / 2);
     chapters[h.id] = { d01, pct: tot ? Math.round(pts / tot * 100) : null, known: new Set(kn.filter(x => typeof x === "number")), noProg: m.method || m.sheet, k, fc };
@@ -710,8 +710,8 @@ async function loadAdmi(force) {
 }
 async function renderProgAdmi() {
   const pane = $("#prog-admifrib");
-  if (!S.admi) pane.innerHTML = '<p class="note">Chargement de ta progression Admifrib…</p>';
-  try { await loadAdmi(); } catch (e) { pane.innerHTML = '<p class="note">Impossible de lire ta progression Admifrib (hors ligne ?). Réessaie plus tard.</p>'; return; }
+  if (!S.admi) pane.innerHTML = '<p class="note">Chargement de ta progression Admifreeble…</p>';
+  try { await loadAdmi(); } catch (e) { pane.innerHTML = '<p class="note">Impossible de lire ta progression Admifreeble (hors ligne ?). Réessaie plus tard.</p>'; return; }
   const a = S.admi, s = settings();
   const cs = S.data.courses.filter(c => c.sem === s.sem);
   const pc = x => Math.floor(x * 100 + 1e-9);
@@ -732,11 +732,11 @@ async function renderProgAdmi() {
   }
   const g = all.length ? all.reduce((x, y) => x + y, 0) / all.length : 0;
   pane.innerHTML = `
-    <div class="hero"><div class="row"><span>Avancement du S${s.sem} sur Admifrib</span><span class="sync">Synchronisé</span></div>
+    <div class="hero"><div class="row"><span>Avancement du S${s.sem} sur Admifreeble</span><span class="sync">Synchronisé</span></div>
       <span class="big">${pc(g)} %</span>
       <div class="stats">${["done", "doing", "redo", "todo"].map(k => `<div><b>${counts[k]}</b>${STATUS[k]}</div>`).join("")}</div></div>
-    <p class="note">Les statuts sont ceux que tu mets sur chaque chapitre dans Admifrib. Un chapitre est à 100 % quand toutes ses flashcards sont maîtrisées et toutes ses séries de QCM faites.</p>
-    ${rows.length ? `<div class="card">${rows.join("")}</div>` : '<p class="note">Pas encore de progression sur Admifrib pour ce semestre.</p>'}
+    <p class="note">Les statuts sont ceux que tu mets sur chaque chapitre dans Admifreeble. Un chapitre est à 100 % quand toutes ses flashcards sont maîtrisées et toutes ses séries de QCM faites.</p>
+    ${rows.length ? `<div class="card">${rows.join("")}</div>` : '<p class="note">Pas encore de progression sur Admifreeble pour ce semestre.</p>'}
     ${redo.length ? `<span class="lbl">À repasser</span><ul class="list">${redo.map(({ c, h }) => `<li><a class="item" style="--cc:${c.bg};text-decoration:none" href="${ADMI}#${encodeURIComponent(h.id)}" target="_blank" rel="noopener"><span class="dot"></span><span class="it"><b>${esc(h.title)}</b><small>${esc(c.short + " · " + (h.label || ""))}</small></span></a></li>`).join("")}</ul>
       <button type="button" class="btn-main red" id="sess-redo">Scroller mes ${redo.length} chapitre${redo.length > 1 ? "s" : ""} à repasser</button>` : ""}
     <p class="note">${s.useAdmi ? "Le scroll tient compte de cette progression (réglage activé)." : "Le scroll n’en tient pas compte : tu peux l’activer dans les réglages (bouton S" + s.sem + ")."}</p>
@@ -747,7 +747,7 @@ async function renderProgAdmi() {
     await ensureCourses(ids);
     startSession({ label: "Chapitres à repasser · " + redo.length, chapters: new Set(redo.map(x => x.h.id)), courses: ids });
   };
-  $("#admi-refresh").onclick = async () => { S.admiAt = 0; await renderProgAdmi(); toast("Progression Admifrib actualisée"); };
+  $("#admi-refresh").onclick = async () => { S.admiAt = 0; await renderProgAdmi(); toast("Progression Admifreeble actualisée"); };
 }
 
 /* =====================================================================
@@ -757,7 +757,7 @@ const gate = $("#gate"), gmsg = $("#gate-msg");
 const ERR = {
   "auth/invalid-credential": "Nom d'utilisateur ou mot de passe incorrect.",
   "auth/wrong-password": "Nom d'utilisateur ou mot de passe incorrect.",
-  "auth/user-not-found": "Aucun compte avec ce nom d'utilisateur. Crée-le d'abord sur Admifrib.",
+  "auth/user-not-found": "Aucun compte avec ce nom d'utilisateur. Crée-le d'abord sur Admifreeble.",
   "auth/invalid-email": "Nom d'utilisateur invalide.",
   "auth/too-many-requests": "Trop d'essais. Patiente quelques minutes avant de réessayer.",
   "auth/network-request-failed": "Pas de connexion internet."
@@ -776,7 +776,7 @@ async function start() {
   $("#gate-form").onsubmit = async e => {
     e.preventDefault();
     const name = $("#gate-user").value.trim().toLowerCase(), pass = $("#gate-pass").value;
-    if (!/^[a-z0-9._-]{3,24}$/.test(name)) { gmsg.textContent = "Nom d'utilisateur : celui de ton compte Admifrib."; return; }
+    if (!/^[a-z0-9._-]{3,24}$/.test(name)) { gmsg.textContent = "Nom d'utilisateur : celui de ton compte Admifreeble."; return; }
     const btn = $("#gate-submit"); btn.disabled = true; gmsg.textContent = "Connexion…";
     try { await signInWithEmailAndPassword(auth, name + "@" + DOMAIN, pass); }
     catch (err) { gmsg.textContent = ERR[err.code] || ("Erreur : " + (err.code || err.message)); }

@@ -1,4 +1,4 @@
-/* Styles d'Admifrib utilisés dans les cartes (généré par tools/build-data.cjs) */
+/* Styles d'Admifreeble utilisés dans les cartes (généré par tools/build-data.cjs) */
 .hq { display: inline-block; font-family: var(--f-mono); font-size: 11px; letter-spacing: 0.05em; text-transform: uppercase; border: 1px solid var(--gold); color: var(--gold); border-radius: 999px; padding: 1px 8px; margin-left: 8px; vertical-align: 3px; font-weight: 600; }
 .box.lo b.t { color: rgb(176, 43, 60); }
 .box.kt b.t { color: rgb(46, 125, 79); }

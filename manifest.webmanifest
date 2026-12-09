@@ -1,7 +1,7 @@
 {
   "name": "Scrollib",
   "short_name": "Scrollib",
-  "description": "Réviser les cours d'Admifrib en scrollant : définitions, flashcards, QCM et exercices.",
+  "description": "Réviser les cours d'Admifreeble en scrollant : définitions, flashcards, QCM et exercices.",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",

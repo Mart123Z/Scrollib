@@ -1,14 +1,14 @@
 #!/usr/bin/env node
-/* Scrollib : extraction du contenu d'Admifrib vers data/*.json
+/* Scrollib : extraction du contenu d'Admifreeble vers data/*.json
  *
- * Admifrib garde ses cours dans son propre code (index.html + maths-ch*.js…).
- * Ce script ouvre Admifrib dans un navigateur sans écran (Playwright), sans
+ * Admifreeble garde ses cours dans son propre code (index.html + maths-ch*.js…).
+ * Ce script ouvre Admifreeble dans un navigateur sans écran (Playwright), sans
  * Internet et sans se connecter, lit les fiches de chaque chapitre et écrit :
- *   data/courses.json        matières, couleurs, chapitres, infos de progression Admifrib
+ *   data/courses.json        matières, couleurs, chapitres, infos de progression Admifreeble
  *   data/cards-<matière>.json les cartes du scroll (définitions, formules, flashcards,
  *                             QCM, exercices, pièges / mémos)
  *
- * Admifrib n'est jamais modifié : il est seulement lu.
+ * Admifreeble n'est jamais modifié : il est seulement lu.
  *
  * Utilisation :  node tools/build-data.cjs [chemin/vers/admifreeble] [dossier de sortie]
  *   par défaut :  ../admifreeble          data
@@ -20,7 +20,7 @@ const { chromium } = require("playwright");
 const ADMI = path.resolve(process.argv[2] || path.join(__dirname, "..", "..", "admifreeble"));
 const OUT = path.resolve(process.argv[3] || path.join(__dirname, "..", "data"));
 
-/* Couleurs des matières : celles d'Admifrib (thème clair / thème sombre).
+/* Couleurs des matières : celles d'Admifreeble (thème clair / thème sombre).
    Le fond plein écran utilise « bg » : même teinte, assombrie si besoin pour que
    le texte blanc reste lisible (contraste ≥ 4,5:1). */
 const COLORS = {
@@ -49,7 +49,7 @@ const plain = html => String(html || "").replace(/<[^>]+>/g, " ").replace(/&nbsp
 
 (async () => {
   const index = path.join(ADMI, "index.html");
-  if (!fs.existsSync(index)) { console.error("Admifrib introuvable : " + index); process.exit(1); }
+  if (!fs.existsSync(index)) { console.error("Admifreeble introuvable : " + index); process.exit(1); }
 
   const browser = await chromium.launch();
   const page = await browser.newPage();
@@ -135,7 +135,7 @@ const plain = html => String(html || "").replace(/<[^>]+>/g, " ").replace(/&nbsp
           });
         });
 
-        // 3) Flashcards (dans l'ordre d'Admifrib : l'index sert à la progression Admifrib)
+        // 3) Flashcards (dans l'ordre d'Admifreeble : l'index sert à la progression Admifreeble)
         let fcs = F.flashcards || [];
         if (window.MATHS && MATHS.ch && MATHS.ch[h.id]) {
           try {
@@ -183,7 +183,7 @@ const plain = html => String(html || "").replace(/<[^>]+>/g, " ").replace(/&nbsp
     }
     return courses;
   });
-  /* Styles d'Admifrib utilisés dans les cartes (graphiques et tableaux de signes des maths,
+  /* Styles d'Admifreeble utilisés dans les cartes (graphiques et tableaux de signes des maths,
      blocs Scratch…) : on récupère les règles CSS correspondantes → data/admi.css */
   const rules = await page.evaluate(() => {
     const out = [];
@@ -226,7 +226,7 @@ const plain = html => String(html || "").replace(/<[^>]+>/g, " ").replace(/&nbsp
   }
   index_.total = index_.courses.reduce((a, c) => a + c.n, 0);
 
-  // Classes présentes dans les cartes (hors KaTeX, déjà fourni) → règles CSS d'Admifrib correspondantes
+  // Classes présentes dans les cartes (hors KaTeX, déjà fourni) → règles CSS d'Admifreeble correspondantes
   const used = new Set();
   const all = JSON.stringify(raw);
   for (const m of all.matchAll(/class=\\"([^"\\]+)\\"/g)) m[1].split(/\s+/).forEach(c => c && used.add(c));
@@ -239,7 +239,7 @@ const plain = html => String(html || "").replace(/<[^>]+>/g, " ").replace(/&nbsp
     if (/katex|^:root|^html|^body|^\*/.test(sel)) continue;
     if (keep.some(c => has(sel, c)) && !seenCss.has(txt)) { seenCss.add(txt); css.push(txt); }
   }
-  fs.writeFileSync(path.join(OUT, "admi.css"), "/* Styles d'Admifrib utilisés dans les cartes (généré par tools/build-data.cjs) */\n" + css.join("\n") + "\n");
+  fs.writeFileSync(path.join(OUT, "admi.css"), "/* Styles d'Admifreeble utilisés dans les cartes (généré par tools/build-data.cjs) */\n" + css.join("\n") + "\n");
   fs.writeFileSync(path.join(OUT, "courses.json"), JSON.stringify(index_));
   console.log(summary.join("\n"));
   console.log("Total : " + index_.total + " cartes → " + OUT);

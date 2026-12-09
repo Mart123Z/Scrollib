@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Scrollib</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Réviser les cours d'Admifrib en scrollant : définitions, flashcards, QCM et exercices.">
+<meta name="description" content="Réviser les cours d'Admifreeble en scrollant : définitions, flashcards, QCM et exercices.">
 <meta name="theme-color" content="#17202B">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -30,20 +30,20 @@ try{const l=JSON.parse(localStorage.getItem("scrollib-look")||"{}");const r=docu
 </head>
 <body>
 
-<!-- ===== Connexion (mêmes comptes qu'Admifrib) ===== -->
+<!-- ===== Connexion (mêmes comptes qu'Admifreeble) ===== -->
 <div id="gate" data-state="loading">
   <div class="gate-card">
     <img class="logo" src="icons/apple-touch-icon.png?v=2" alt="" width="64" height="64">
     <h1>Scrollib</h1>
-    <p class="gate-sub">Révise tes cours Admifrib en scrollant.</p>
+    <p class="gate-sub">Révise tes cours Admifreeble en scrollant.</p>
     <p class="gate-loading" aria-live="polite">Chargement…</p>
     <form id="gate-form" novalidate>
-      <label class="field"><span>Nom d’utilisateur Admifrib</span>
+      <label class="field"><span>Nom d’utilisateur Admifreeble</span>
         <input id="gate-user" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="24" required></label>
       <label class="field"><span>Mot de passe <button type="button" id="gate-eye">Afficher</button></span>
         <input id="gate-pass" type="password" autocomplete="current-password" required></label>
       <button id="gate-submit" class="btn-main" type="submit">Se connecter</button>
-      <p class="gate-hint">Pas encore de compte ? <a id="gate-admi" href="#" target="_blank" rel="noopener">Crée-le sur Admifrib</a>, puis reviens ici.</p>
+      <p class="gate-hint">Pas encore de compte ? <a id="gate-admi" href="#" target="_blank" rel="noopener">Crée-le sur Admifreeble</a>, puis reviens ici.</p>
     </form>
     <p id="gate-msg" role="alert"></p>
   </div>
@@ -78,7 +78,7 @@ try{const l=JSON.parse(localStorage.getItem("scrollib-look")||"{}");const r=docu
       </div>
       <div class="seg dark" role="tablist" aria-label="Source">
         <button type="button" role="tab" data-src="scrollib" aria-selected="true">Scrollib</button>
-        <button type="button" role="tab" data-src="admifrib" aria-selected="false">Admifrib</button>
+        <button type="button" role="tab" data-src="admifrib" aria-selected="false">Admifreeble</button>
       </div>
       <div id="prog-scrollib"></div>
       <div id="prog-admifrib" hidden></div>
@@ -123,12 +123,12 @@ try{const l=JSON.parse(localStorage.getItem("scrollib-look")||"{}");const r=docu
             <span class="ios-t">Semestre et matières</span><span class="ios-v" id="pref-courses-v"></span>
             <svg class="i chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
           <label class="ios-row">
-            <span class="ios-t">Utiliser ma progression Admifrib</span>
+            <span class="ios-t">Utiliser ma progression Admifreeble</span>
             <input id="use-admi" type="checkbox" role="switch">
             <span class="sw" aria-hidden="true"><i></i></span>
           </label>
         </div>
-        <p class="ios-foot">Désactivé : le scroll s’adapte seulement à tes « Je sais / Je sais pas » dans Scrollib. Activé : il fait aussi remonter tes chapitres « À repasser » et tes QCM faibles d’Admifrib.</p>
+        <p class="ios-foot">Désactivé : le scroll s’adapte seulement à tes « Je sais / Je sais pas » dans Scrollib. Activé : il fait aussi remonter tes chapitres « À repasser » et tes QCM faibles d’Admifreeble.</p>
       </div>
 
       <div class="ios-grp">

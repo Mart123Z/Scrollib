@@ -1,8 +1,8 @@
-# Met à jour les cours de Scrollib à partir d'Admifrib, tout seul.
+# Met à jour les cours de Scrollib à partir d'Admifreeble, tout seul.
 # - toutes les 6 heures, et à la demande (onglet Actions > « Mettre à jour les cours » > Run workflow) ;
 # - lit le dépôt Mart123Z/admifreeble (sans jamais le modifier) et régénère data/ ;
-# - recopie aussi regles-firestore.txt d'Admifrib : les règles restent identiques dans les deux dépôts
-#   (on les modifie dans Admifrib, Scrollib suit) ;
+# - recopie aussi regles-firestore.txt d'Admifreeble : les règles restent identiques dans les deux dépôts
+#   (on les modifie dans Admifreeble, Scrollib suit) ;
 # - ne fait un commit que si le contenu a changé.
 name: Mettre à jour les cours
 
@@ -25,7 +25,7 @@ jobs:
       - name: Scrollib
         uses: actions/checkout@v4
 
-      - name: Admifrib (lecture seule)
+      - name: Admifreeble (lecture seule)
         uses: actions/checkout@v4
         with:
           repository: Mart123Z/admifreeble
@@ -44,21 +44,21 @@ jobs:
       - name: Extraire les cartes
         run: node tools/build-data.cjs admifreeble data
 
-      - name: Mêmes règles Firestore qu'Admifrib
+      - name: Mêmes règles Firestore qu'Admifreeble
         run: |
-          # Admifrib est la référence. Garde-fou : on ne recopie que si le bloc Scrollib y est.
+          # Admifreeble est la référence. Garde-fou : on ne recopie que si le bloc Scrollib y est.
           if grep -q "match /scrollib/" admifreeble/regles-firestore.txt; then
             cp admifreeble/regles-firestore.txt regles-firestore.txt
           else
-            echo "::warning::regles-firestore.txt d'Admifrib n'a pas le bloc Scrollib : non recopié"
+            echo "::warning::regles-firestore.txt d'Admifreeble n'a pas le bloc Scrollib : non recopié"
           fi
 
       - name: Enregistrer si quelque chose a changé
         run: |
           rm -rf admifreeble
           git add data regles-firestore.txt
-          if git diff --cached --quiet; then echo "Rien de nouveau dans Admifrib"; exit 0; fi
+          if git diff --cached --quiet; then echo "Rien de nouveau dans Admifreeble"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898341+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Mise à jour depuis Admifrib (cours, règles Firestore)"
+          git commit -m "Mise à jour depuis Admifreeble (cours, règles Firestore)"
           git push

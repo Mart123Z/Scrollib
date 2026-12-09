@@ -1,4 +1,4 @@
-/* Scrollib : polices et teintes d'Admifrib, cartes plein écran façon TikTok,
+/* Scrollib : polices et teintes d'Admifreeble, cartes plein écran façon TikTok,
    boutons en verre (« Liquid Glass ») posés sur la couleur de la matière. */
 :root{
   --paper:#F5F6F8; --surface:#FFFFFF; --ink:#17202B; --muted:#586374; --line:#DDE2E9; --soft:#F1F3F6;
@@ -114,7 +114,7 @@ body.has-session .slide-in{top:calc(var(--st) + 156px)}
 .empty p{margin:0;color:rgba(255,255,255,.88)}
 .empty button{border:0;background:#fff;color:var(--ink);border-radius:999px;min-height:50px;padding:0 22px;font-weight:600}
 
-/* Contenu venant d'Admifrib, sur fond de couleur */
+/* Contenu venant d'Admifreeble, sur fond de couleur */
 .rich b,.rich strong{font-weight:600}
 .slide mark,.slide mark.k{background:none;color:inherit;font-weight:600;box-shadow:inset 0 -.42em 0 rgba(255,255,255,.24)}
 .slide .tg{opacity:.85}
@@ -123,7 +123,7 @@ body.has-session .slide-in{top:calc(var(--st) + 156px)}
 .rich table{border-collapse:collapse;font-size:.88em;margin:.4em 0}
 .rich td,.rich th{border:1px solid currentColor;border-color:rgba(127,127,127,.4);padding:4px 7px;text-align:left}
 .rich code{font-family:var(--f-mono);font-size:.9em;background:rgba(255,255,255,.16);padding:1px 6px;border-radius:6px}
-/* Graphiques, tableaux de signes, blocs Scratch, formules Excel d'Admifrib : sur un fond blanc, avec ses couleurs */
+/* Graphiques, tableaux de signes, blocs Scratch, formules Excel d'Admifreeble : sur un fond blanc, avec ses couleurs */
 .rich :is(figure,.mfig,.msig,.mvar,.sbs,.tbl,code.fx){--ink:#17202B;--muted:#586374;--line:#DDE2E9;--surface:#fff;--paper:#F5F6F8;--accent:var(--sc,#3A4A6B);
   background:#fff;color:#17202B;border-radius:12px}
 .rich :is(figure,.mfig,.msig,.mvar,.sbs){margin:.3em 0;padding:6px;max-width:100%;overflow-x:auto}
