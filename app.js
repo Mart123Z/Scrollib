@@ -718,7 +718,6 @@ const ERR = {
   "auth/too-many-requests": "Trop d'essais. Patiente quelques minutes avant de réessayer.",
   "auth/network-request-failed": "Pas de connexion internet."
 };
-$("#to-admi").href = ADMI;
 $("#gate-admi").href = ADMI;
 $("#gate-eye").onclick = () => { const p = $("#gate-pass"), show = p.type === "password"; p.type = show ? "text" : "password"; $("#gate-eye").textContent = show ? "Masquer" : "Afficher"; };
 
@@ -760,6 +759,20 @@ async function start() {
     feed.focus({ preventScroll: true });
   });
 }
+
+/* iPhone, appli ajoutée à l'écran d'accueil : iOS donne parfois une fenêtre plus courte que
+   l'écran (il retire la hauteur de la barre d'état), d'où une bande vide en bas et une barre
+   du bas trop haute. On cale toute l'appli sur la vraie hauteur de l'écran. */
+function fitHeight() {
+  const standalone = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+  let h = window.innerHeight;
+  const portrait = window.innerWidth < window.innerHeight;
+  if (standalone && portrait && screen.height - h > 20 && screen.height - h < 140) h = screen.height;
+  document.documentElement.style.setProperty("--app-h", h + "px");
+}
+fitHeight();
+window.addEventListener("resize", fitHeight);
+window.addEventListener("orientationchange", () => setTimeout(fitHeight, 300));
 
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 start();

@@ -22,6 +22,7 @@
 
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
+:root{--app-h:100dvh}
 body{background:var(--c);color:#fff;font-family:var(--f-body);font-size:16px;line-height:1.5;transition:background .35s}
 button{font:inherit;color:inherit;cursor:pointer}
 a{color:inherit}
@@ -40,8 +41,7 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stro
 /* ---------- Barre du haut ---------- */
 .top{position:fixed;z-index:20;top:calc(var(--st) + 10px);left:14px;right:14px;display:flex;align-items:center;justify-content:space-between;pointer-events:none}
 .top>*{pointer-events:auto}
-#to-admi{padding-left:8px}
-.brand{font-family:var(--f-display);font-weight:700;font-size:22px;letter-spacing:-.01em;text-shadow:0 1px 8px rgba(0,0,0,.12)}
+.brand{font-family:var(--f-display);font-weight:700;font-size:26px;padding-left:4px;letter-spacing:-.01em;text-shadow:0 1px 8px rgba(0,0,0,.12)}
 .chips{position:fixed;z-index:20;top:calc(var(--st) + 60px);left:14px;right:0;display:flex;gap:6px;align-items:center}
 .chip-list{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-right:14px;min-width:0}
 .chip-list::-webkit-scrollbar{display:none}
@@ -53,7 +53,7 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stro
 .session button{border:0;border-radius:999px;background:#fff;color:var(--c);font-weight:600;font-size:13px;min-height:34px;padding:0 14px}
 
 /* ---------- Le scroll ---------- */
-#feed{position:fixed;inset:0;overflow-y:auto;overflow-x:hidden;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none;outline:0}
+#feed{position:fixed;top:0;left:0;right:0;height:var(--app-h);overflow-y:auto;overflow-x:hidden;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none;outline:0}
 #feed::-webkit-scrollbar{display:none}
 .slide{position:relative;height:100%;scroll-snap-align:start;scroll-snap-stop:always;background:var(--sc);overflow:hidden}
 .slide-in{position:absolute;left:24px;right:80px;top:calc(var(--st) + 112px);bottom:calc(var(--sb) + 182px);display:flex;flex-direction:column;justify-content:center;gap:16px}
@@ -129,7 +129,7 @@ body.has-session .slide-in{top:calc(var(--st) + 156px)}
 .rich .katex-display{margin:.4em 0;overflow-x:auto;overflow-y:hidden}
 
 /* ---------- Barre du bas (bulle) ---------- */
-.dock{position:fixed;z-index:30;left:50%;bottom:calc(var(--sb) + 22px);transform:translateX(-50%);display:flex;gap:4px;padding:5px;border-radius:999px;
+.dock{position:fixed;z-index:30;left:50%;top:calc(var(--app-h) - var(--sb) - 78px);transform:translateX(-50%);display:flex;gap:4px;padding:5px;border-radius:999px;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 12px 30px rgba(0,0,0,.2)}
 .dock button{display:flex;align-items:center;gap:8px;min-height:46px;padding:0 20px;border-radius:999px;border:0;background:none;color:#fff;font-size:14px;font-weight:500}
 .dock button[aria-current="page"]{background:#fff;color:var(--c);font-weight:600}
@@ -143,7 +143,7 @@ body.light .top .glass,body.light .dock{background:color-mix(in srgb,var(--surfa
 body.light .dock button{color:var(--muted)}
 body.light .dock button[aria-current="page"]{background:var(--ink);color:var(--paper)}
 body.light .brand{text-shadow:none}
-.prog{position:fixed;inset:0;overflow-y:auto;background:var(--paper);color:var(--ink);-webkit-overflow-scrolling:touch}
+.prog{position:fixed;top:0;left:0;right:0;height:var(--app-h);overflow-y:auto;background:var(--paper);color:var(--ink);-webkit-overflow-scrolling:touch}
 .prog-in{max-width:560px;margin:0 auto;padding:calc(var(--st) + 66px) 16px calc(var(--sb) + 120px);display:flex;flex-direction:column;gap:16px}
 .prog-head h1{margin:0 4px;font-family:var(--f-display);font-size:34px;line-height:1.1}
 .acct{margin:4px 4px 0;font-size:13px;color:var(--muted)}
@@ -186,7 +186,7 @@ body.light .brand{text-shadow:none}
 .sync{display:flex;align-items:center;gap:6px}.sync::before{content:"";width:7px;height:7px;border-radius:50%;background:#62C690}
 
 /* ---------- Feuilles (iOS) ---------- */
-.sheet-wrap{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.sheet-wrap{position:fixed;top:0;left:0;right:0;height:var(--app-h);z-index:50;display:flex;align-items:flex-end;justify-content:center}
 .sheet-backdrop{position:absolute;inset:0;background:rgba(10,14,20,.45);animation:fade .2s}
 .sheet{position:relative;width:100%;max-width:560px;max-height:calc(100% - var(--st) - 28px);background:var(--surface);color:var(--ink);border-radius:32px 32px 0 0;
   display:flex;flex-direction:column;animation:up .28s cubic-bezier(.2,.8,.2,1);box-shadow:0 -10px 40px rgba(0,0,0,.25)}
@@ -263,6 +263,7 @@ body.light .brand{text-shadow:none}
 /* ---------- Toast ---------- */
 #toast{position:fixed;z-index:60;left:50%;top:calc(var(--st) + 14px);transform:translate(-50%,-140%);transition:transform .3s;background:var(--ink);color:var(--paper);
   border-radius:999px;padding:10px 18px;font-size:14px;font-weight:500;max-width:calc(100% - 32px);box-shadow:0 8px 24px rgba(0,0,0,.25)}
+#toast:not(.show){visibility:hidden;opacity:0;transition:transform .3s,opacity .3s,visibility 0s .3s}
 #toast.show{transform:translate(-50%,0)}
 
 /* ---------- Grand écran : la carte reste au format téléphone ---------- */
