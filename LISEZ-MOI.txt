@@ -28,6 +28,10 @@ lit sa progression Admifrib. Il n'y écrit rien.
 2. RÈGLES FIRESTORE (une seule chose à ajouter)
    - Console Firebase > projet « admifreeble » > Firestore Database > onglet « Règles ».
    - Remplace tout par le contenu de regles-firestore.txt > Publier.
+   - Il n'y a qu'UN jeu de règles pour tout le projet Firebase : ce texte sert aux deux sites.
+     Le fichier est identique dans Admifrib et dans Scrollib. Pour le modifier plus tard,
+     modifie celui d'Admifrib : Scrollib le recopie tout seul à sa prochaine mise à jour
+     (toutes les 6 h, ou Actions > Run workflow). Puis recolle-le dans Firebase.
    - C'est exactement tes règles actuelles, plus un bloc à la fin :
        match /scrollib/{uid} { allow read, write: if signedIn() && request.auth.uid == uid; }
      Chaque compte a UN document « scrollib/{son uid} », dans une collection à part :
