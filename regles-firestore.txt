@@ -1,20 +1,35 @@
 rules_version = '2';
+// =====================================================================
+//  RÈGLES FIRESTORE DU PROJET « admifreeble »
+//  Un seul jeu de règles pour les 4 sites qui partagent ce projet (mêmes comptes) :
+//  Admifreeble, Scrollib, SAiM (SAM) et Moyennes IESEG (Mieseg).
+//  À coller EN ENTIER dans Firebase > projet admifreeble > Firestore Database > Règles > Publier.
+//  Tout ce qui n'est pas autorisé ci-dessous est refusé.
+//
+//  Ce fichier est IDENTIQUE dans les 4 dépôts GitHub :
+//    admifreeble/regles-firestore.txt · Scrollib/regles-firestore.txt
+//    SAiM/regles-firestore.txt        · moyennes-ieseg/firestore.rules
+//  Si tu le modifies, recopie-le dans les 4 : sinon, coller une ancienne version
+//  dans Firebase effacerait les règles d'un autre site.
+// =====================================================================
 service cloud.firestore {
   match /databases/{database}/documents {
 
     function signedIn() { return request.auth != null; }
+    function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
     // Compte administrateur : le nom d'utilisateur « mat ».
     function isAdmin() { return signedIn() && request.auth.token.email == 'mat@fiches-ieseg.example.com'; }
 
+    // ---------------- ADMIFREEBLE ----------------
     // Progression, statuts et post-its : chaque compte ne voit que les siens.
     // (Scrollib LIT ce document pour afficher la progression Admifreeble, sans jamais l'écrire.)
     match /users/{uid} {
-      allow read, write: if signedIn() && request.auth.uid == uid;
+      allow read, write: if isOwner(uid);
     }
 
-    // Tableaux blancs : un document par fiche, chaque compte ne voit que les siens (taille limitée à ~1 Mo).
+    // Tableaux blancs et annotations : un document par fiche, chaque compte ne voit que les siens.
     match /users/{uid}/boards/{board} {
-      allow read, write: if signedIn() && request.auth.uid == uid;
+      allow read, write: if isOwner(uid);
     }
 
     // Annonces et calendrier : lisibles par tous les connectés, modifiables par l'admin seulement.
@@ -38,11 +53,81 @@ service cloud.firestore {
       allow update, delete: if isAdmin();
     }
 
-    // ===== AJOUT POUR SCROLLIB (seul changement) =====
-    // Progression du scroll (Je sais / Je sais pas, likes, réglages) : un document par compte,
-    // dans une collection à part, donc aucun risque de conflit avec Admifreeble.
+    // ---------------- SCROLLIB ----------------
+    // Progression du scroll (Je sais / Je sais pas, likes, réglages) : un document par compte.
     match /scrollib/{uid} {
-      allow read, write: if signedIn() && request.auth.uid == uid;
+      allow read, write: if isOwner(uid);
+    }
+
+    // ---------------- SAiM ----------------
+    // Un document par compte : les 3 dernières conversations avec SAM (les autres restent
+    // sur l'appareil), quelques réglages, et les clés d'API seulement si l'élève a activé
+    // « Retrouver mes clés sur mes autres appareils ». Personne d'autre ne peut le lire,
+    // pas même l'administrateur depuis le site.
+    match /saim/{uid} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['convs', 'prefs', 'keys', 'updated'])
+        && request.resource.data.convs is list && request.resource.data.convs.size() <= 3
+        && (!('keys' in request.resource.data) || (request.resource.data['keys'] is list && request.resource.data['keys'].size() <= 12))
+        && (!('prefs' in request.resource.data) || request.resource.data['prefs'] is map);
+    }
+
+    // Compte administrateur seulement : TOUTES ses conversations, une par document
+    // (pas de limite de nombre ; chaque document reste sous 1 Mo).
+    match /saim/{uid}/convs/{cid} {
+      allow read, delete: if isOwner(uid) && isAdmin();
+      allow create, update: if isOwner(uid) && isAdmin()
+        && request.resource.data.id == cid
+        && request.resource.data.msgs is list;
+    }
+
+    // ---------------- MOYENNES IESEG (Mieseg) ----------------
+    // Tout est rangé sous mieseg/{uid} et miesegParents/{uid} : aucun lien avec les données
+    // d'Admifreeble, de Scrollib ou de SAiM.
+    function miesegParentOf(uid) {
+      return signedIn() && exists(/databases/$(database)/documents/mieseg/$(uid)/viewers/$(request.auth.uid));
+    }
+    function validSubject(d) {
+      return d.keys().hasOnly(['name', 'credits', 'position', 'grades'])
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 100
+        && d.credits is number && d.credits >= 0 && d.credits <= 60
+        && d.position is number
+        && d.grades is list && d.grades.size() <= 50;
+    }
+
+    // Trace du transfert depuis l'ancien site (e-mail de l'ancien compte, date, nombre de notes).
+    match /mieseg/{uid} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['legacyEmail', 'legacyUid', 'importedAt', 'subjects', 'grades']);
+    }
+
+    // Matières et notes : l'étudiant lit et écrit ; un parent autorisé peut SEULEMENT lire.
+    match /mieseg/{uid}/subjects/{subjectId} {
+      allow read: if isOwner(uid) || miesegParentOf(uid);
+      allow delete: if isOwner(uid);
+      allow create, update: if isOwner(uid) && validSubject(request.resource.data);
+    }
+
+    // Autorisations parents : créées et retirées par l'étudiant.
+    match /mieseg/{uid}/viewers/{viewerId} {
+      allow read: if signedIn() && (request.auth.uid == uid || request.auth.uid == viewerId);
+      allow create: if isOwner(uid) && viewerId != uid
+        && request.resource.data.keys().hasOnly(['name', 'email', 'createdAt'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 80
+        && request.resource.data.email is string && request.resource.data.email.size() <= 200;
+      allow delete: if signedIn() && (request.auth.uid == uid || request.auth.uid == viewerId);
+    }
+
+    // Fiche d'un compte parent : quel étudiant il suit (seulement si l'étudiant l'a autorisé).
+    match /miesegParents/{parentId} {
+      allow read, delete: if isOwner(parentId);
+      allow create: if isOwner(parentId)
+        && request.resource.data.keys().hasOnly(['studentUid', 'studentName', 'createdAt'])
+        && request.resource.data.studentUid is string
+        && request.resource.data.studentName is string && request.resource.data.studentName.size() <= 80
+        && exists(/databases/$(database)/documents/mieseg/$(request.resource.data.studentUid)/viewers/$(parentId));
     }
   }
 }
