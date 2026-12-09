@@ -50,7 +50,9 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stro
 /* ---------- Barre du haut ---------- */
 .top{position:fixed;z-index:20;top:calc(var(--st) + 10px);left:14px;right:14px;display:flex;align-items:center;justify-content:space-between;pointer-events:none}
 .top>*{pointer-events:auto}
-.brand{font-family:var(--f-display);font-weight:700;font-size:26px;padding-left:4px;letter-spacing:-.01em;text-shadow:0 1px 8px rgba(0,0,0,.12)}
+/* Nom de l’application : même traitement dans Admifreeble, Mieseg, SAiM et Scrollib */
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--f-display);font-weight:700;font-size:24px;line-height:1.15;padding-left:4px;letter-spacing:-.01em;text-shadow:0 1px 8px rgba(0,0,0,.12)}
+.brand-logo{width:28px;height:28px;flex:none;border-radius:7px;box-shadow:0 0 0 1px rgba(255,255,255,.28),0 2px 8px rgba(0,0,0,.18)}
 .chips{position:fixed;z-index:20;top:calc(var(--st) + 60px);left:14px;right:0;display:flex;gap:6px;align-items:center}
 .chip-list{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-right:14px;min-width:0}
 .chip-list::-webkit-scrollbar{display:none}
@@ -253,9 +255,9 @@ body.light .brand{text-shadow:none}
 #gate{position:fixed;inset:0;z-index:100;background:#17202B;display:flex;align-items:center;justify-content:center;padding:24px;color:#fff;overflow:auto}
 #gate[data-state="off"]{display:none}
 .gate-card{width:100%;max-width:380px;display:flex;flex-direction:column;gap:14px}
-.gate-card h1{margin:0;font-family:var(--f-display);font-size:44px;line-height:1}
+.gate-card h1{margin:0;font-family:var(--f-display);font-size:40px;font-weight:700;letter-spacing:-.01em;line-height:1.1}
 .gate-sub{margin:0;color:rgba(255,255,255,.78)}
-.logo{width:64px;height:64px;border-radius:15px;margin-bottom:6px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.logo{width:56px;height:56px;border-radius:13px;margin-bottom:6px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
 #gate form{display:none;flex-direction:column;gap:12px;margin-top:8px}
 #gate[data-state="form"] form{display:flex}
 .gate-loading{margin:0;color:rgba(255,255,255,.7)}

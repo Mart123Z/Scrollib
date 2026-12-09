@@ -18,10 +18,10 @@
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,500;0,600;0,700;1,500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap">
 <link rel="stylesheet" href="vendor/katex/katex.min.css">
 <link rel="stylesheet" href="data/admi.css">
-<link rel="stylesheet" href="app.css?v=3">
+<link rel="stylesheet" href="app.css?v=4">
 <script>/* Apparence enregistrée sur cet appareil : appliquée avant l'affichage (pas de flash) */
 try{const l=JSON.parse(localStorage.getItem("scrollib-look")||"{}");const r=document.documentElement;if(l.theme&&l.theme!=="auto")r.dataset.theme=l.theme;r.dataset.cards=l.cards||"color";}catch(e){document.documentElement.dataset.cards="color";}</script>
 <script src="config.js?v=1"></script>
@@ -33,7 +33,7 @@ try{const l=JSON.parse(localStorage.getItem("scrollib-look")||"{}");const r=docu
 <!-- ===== Connexion (mêmes comptes qu'Admifreeble) ===== -->
 <div id="gate" data-state="loading">
   <div class="gate-card">
-    <img class="logo" src="icons/apple-touch-icon.png?v=2" alt="" width="64" height="64">
+    <img class="logo" src="icons/apple-touch-icon.png?v=2" alt="" width="56" height="56">
     <h1>Scrollib</h1>
     <p class="gate-sub">Révise tes cours Admifreeble en scrollant.</p>
     <p class="gate-loading" aria-live="polite">Chargement…</p>
@@ -53,7 +53,7 @@ try{const l=JSON.parse(localStorage.getItem("scrollib-look")||"{}");const r=docu
 <div id="app" hidden>
 
   <header class="top">
-    <div class="brand">Scrollib</div>
+    <div class="brand"><img class="brand-logo" src="icons/icon.svg?v=2" alt="" width="28" height="28">Scrollib</div>
     <button id="sem-btn" class="glass pill mono" type="button" aria-haspopup="dialog" aria-label="Semestre et matières">
       <span id="sem-label">S1</span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
   </header>
