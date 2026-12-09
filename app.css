@@ -255,10 +255,7 @@ body.light .brand{text-shadow:none}
 .gate-card{width:100%;max-width:380px;display:flex;flex-direction:column;gap:14px}
 .gate-card h1{margin:0;font-family:var(--f-display);font-size:44px;line-height:1}
 .gate-sub{margin:0;color:rgba(255,255,255,.78)}
-.logo{display:flex;gap:6px;margin-bottom:6px}
-.logo span{width:16px;height:46px;border-radius:7px;background:#0E5E78}
-.logo span:nth-child(2){background:#5B3FA0;transform:translateY(-8px)}
-.logo span:nth-child(3){background:#A3172C;transform:translateY(-16px)}
+.logo{width:64px;height:64px;border-radius:15px;margin-bottom:6px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
 #gate form{display:none;flex-direction:column;gap:12px;margin-top:8px}
 #gate[data-state="form"] form{display:flex}
 .gate-loading{margin:0;color:rgba(255,255,255,.7)}

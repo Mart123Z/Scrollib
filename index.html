@@ -11,8 +11,11 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Scrollib">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<!-- Icônes : blanc sur violet par défaut (écran d'accueil iPhone) ; l'onglet du navigateur passe en version sombre si le système est en mode sombre -->
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=2">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=2" media="(prefers-color-scheme: light)">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-dark-32.png?v=2" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap">
@@ -30,7 +33,7 @@ try{const l=JSON.parse(localStorage.getItem("scrollib-look")||"{}");const r=docu
 <!-- ===== Connexion (mêmes comptes qu'Admifrib) ===== -->
 <div id="gate" data-state="loading">
   <div class="gate-card">
-    <div class="logo" aria-hidden="true"><span></span><span></span><span></span></div>
+    <img class="logo" src="icons/apple-touch-icon.png?v=2" alt="" width="64" height="64">
     <h1>Scrollib</h1>
     <p class="gate-sub">Révise tes cours Admifrib en scrollant.</p>
     <p class="gate-loading" aria-live="polite">Chargement…</p>
