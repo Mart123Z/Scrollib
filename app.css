@@ -52,7 +52,11 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stro
 .top>*{pointer-events:auto}
 /* Nom de l’application : même traitement dans Admifreeble, Mieseg, SAiM et Scrollib */
 .brand{display:flex;align-items:center;gap:10px;font-family:var(--f-display);font-weight:700;font-size:24px;line-height:1.15;padding-left:4px;letter-spacing:-.01em;text-shadow:0 1px 8px rgba(0,0,0,.12)}
-.brand-logo{width:28px;height:28px;flex:none;border-radius:7px;box-shadow:0 0 0 1px rgba(255,255,255,.28),0 2px 8px rgba(0,0,0,.18)}
+/* Logo en trait seul, sans cadre : violet Scrollib sur fond neutre, couleur du texte sur les cartes colorées */
+.brand-logo{width:30px;height:30px;flex:none;color:currentColor;filter:drop-shadow(0 1px 6px rgba(0,0,0,.12))}
+:root[data-cards="plain"] .brand-logo,body.light .brand-logo{color:#5B3FA0;filter:none}
+@media (prefers-color-scheme: dark){:root[data-cards="plain"]:not([data-theme="light"]) .brand-logo{color:#B9A4F2}}
+:root[data-cards="plain"][data-theme="dark"] .brand-logo{color:#B9A4F2}
 .chips{position:fixed;z-index:20;top:calc(var(--st) + 60px);left:14px;right:0;display:flex;gap:6px;align-items:center}
 .chip-list{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-right:14px;min-width:0}
 .chip-list::-webkit-scrollbar{display:none}
