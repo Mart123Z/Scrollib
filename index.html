@@ -18,10 +18,12 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap">
 <link rel="stylesheet" href="vendor/katex/katex.min.css">
 <link rel="stylesheet" href="data/admi.css">
-<link rel="stylesheet" href="app.css?v=2">
+<link rel="stylesheet" href="app.css?v=3">
+<script>/* Apparence enregistrée sur cet appareil : appliquée avant l'affichage (pas de flash) */
+try{const l=JSON.parse(localStorage.getItem("scrollib-look")||"{}");const r=document.documentElement;if(l.theme&&l.theme!=="auto")r.dataset.theme=l.theme;r.dataset.cards=l.cards||"color";}catch(e){document.documentElement.dataset.cards="color";}</script>
 <script src="config.js?v=1"></script>
 <script defer src="vendor/katex/katex.min.js"></script>
-<script type="module" src="app.js?v=2"></script>
+<script type="module" src="app.js?v=3"></script>
 </head>
 <body>
 
@@ -70,7 +72,6 @@
     <div class="prog-in">
       <div class="prog-head">
         <h1>Ma progression</h1>
-        <p class="acct"><span id="acct-name"></span> · <button id="logout" type="button">Se déconnecter</button></p>
       </div>
       <div class="seg dark" role="tablist" aria-label="Source">
         <button type="button" role="tab" data-src="scrollib" aria-selected="true">Scrollib</button>
@@ -81,11 +82,70 @@
     </div>
   </section>
 
+  <!-- ===== Réglages (style de l'app Réglages d'iOS) ===== -->
+  <section id="prefs" class="prog prefs" hidden aria-label="Réglages">
+    <div class="prog-in">
+      <div class="prog-head"><h1>Réglages</h1></div>
+
+      <div class="ios-grp">
+        <h2 class="ios-h">Apparence</h2>
+        <div class="ios-card">
+          <div class="ios-row col">
+            <span class="ios-t">Thème</span>
+            <div class="seg" id="pref-theme" role="radiogroup" aria-label="Thème">
+              <button type="button" role="radio" data-theme-v="auto">Automatique</button>
+              <button type="button" role="radio" data-theme-v="light">Clair</button>
+              <button type="button" role="radio" data-theme-v="dark">Sombre</button>
+            </div>
+          </div>
+          <div class="ios-row col">
+            <span class="ios-t">Style des cartes</span>
+            <div class="looks" id="pref-cards" role="radiogroup" aria-label="Style des cartes">
+              <button type="button" role="radio" data-cards-v="color" class="look">
+                <span class="mini" aria-hidden="true"><i></i><b></b><b></b><s></s></span>Couleur</button>
+              <button type="button" role="radio" data-cards-v="deep" class="look">
+                <span class="mini" aria-hidden="true"><i></i><b></b><b></b><s></s></span>Couleur foncée</button>
+              <button type="button" role="radio" data-cards-v="plain" class="look">
+                <span class="mini" aria-hidden="true"><i></i><b></b><b></b><s></s></span>Sobre</button>
+            </div>
+          </div>
+        </div>
+        <p class="ios-foot">« Couleur foncée » rend le texte plus lisible. « Sobre » écrit en noir sur blanc (blanc sur noir en mode sombre), la matière ne garde qu’une touche de couleur. En mode sombre, les couleurs sont automatiquement un peu assombries.</p>
+      </div>
+
+      <div class="ios-grp">
+        <h2 class="ios-h">Révision</h2>
+        <div class="ios-card">
+          <button type="button" class="ios-row link-row" id="pref-courses">
+            <span class="ios-t">Semestre et matières</span><span class="ios-v" id="pref-courses-v"></span>
+            <svg class="i chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+          <label class="ios-row">
+            <span class="ios-t">Utiliser ma progression Admifrib</span>
+            <input id="use-admi" type="checkbox" role="switch">
+            <span class="sw" aria-hidden="true"><i></i></span>
+          </label>
+        </div>
+        <p class="ios-foot">Désactivé : le scroll s’adapte seulement à tes « Je sais / Je sais pas » dans Scrollib. Activé : il fait aussi remonter tes chapitres « À repasser » et tes QCM faibles d’Admifrib.</p>
+      </div>
+
+      <div class="ios-grp">
+        <h2 class="ios-h">Compte</h2>
+        <div class="ios-card">
+          <div class="ios-row"><span class="ios-t">Connecté</span><span class="ios-v" id="acct-name"></span></div>
+          <button type="button" class="ios-row link-row danger" id="logout"><span class="ios-t">Se déconnecter</span></button>
+        </div>
+        <p class="ios-foot" id="pref-about"></p>
+      </div>
+    </div>
+  </section>
+
   <nav class="dock glass" aria-label="Navigation">
     <button type="button" data-view="feed" aria-current="page">
-      <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="3"/><path d="M12 8v5M9.5 10.5L12 8l2.5 2.5"/></svg>Scroll</button>
+      <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="6" width="14" height="15" rx="3"/><path d="M8 3h8"/><path d="M12 10.5v6M9.5 13l2.5-2.5 2.5 2.5"/></svg><span>Scroll</span></button>
     <button type="button" data-view="prog">
-      <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Progression</button>
+      <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V12M12 20V5M19 20v-9"/></svg><span>Progression</span></button>
+    <button type="button" data-view="prefs">
+      <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Réglages</span></button>
   </nav>
 </div>
 
@@ -110,15 +170,6 @@
       <div class="grp">
         <span class="lbl">Types de cartes</span>
         <div id="types" class="type-grid"></div>
-      </div>
-      <div class="grp">
-        <span class="lbl">Réglages</span>
-        <label class="switch-row">
-          <span class="sw-t"><b>Utiliser ma progression Admifrib</b>
-            <small>Désactivé : le scroll s’adapte seulement à tes « Je sais / Je sais pas » ici. Activé : il fait aussi remonter tes chapitres « À repasser » et tes QCM faibles d’Admifrib.</small></span>
-          <input id="use-admi" type="checkbox" role="switch">
-          <span class="sw" aria-hidden="true"><i></i></span>
-        </label>
       </div>
     </div>
     <div class="sheet-foot"><button id="apply" class="btn-main" type="button">C’est parti</button></div>

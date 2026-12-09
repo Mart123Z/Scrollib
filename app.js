@@ -139,6 +139,8 @@ async function loadState() {
   if (!s.types.length) s.types = TYPES.map(t => t.k);
   if (typeof s.useAdmi !== "boolean") s.useAdmi = false;
   if (!SEMS.includes(s.sem)) s.sem = 1;
+  if (!s.look) { try { s.look = JSON.parse(localStorage.getItem(LOOK_KEY) || "null") || undefined; } catch (e) {} }
+  applyLook(look());
   if (local && !remote) { S.dirty = true; flush(); }
 }
 
@@ -307,7 +309,7 @@ function slideHTML(k) {
       acts = yesNo("Je savais", "Bon à savoir");
   }
   const liked = S.st.likes[k.id] ? " on" : "";
-  return `<section class="slide" style="--sc:${c.bg}" data-id="${esc(k.id)}" aria-label="${esc(KIND[k.t] || "Carte")}">
+  return `<section class="slide" style="--sc0:${c.bg};--sl:${c.dark || c.bg}" data-id="${esc(k.id)}" aria-label="${esc(KIND[k.t] || "Carte")}">
     <div class="slide-in"><div class="kick">${kickOf(k)}</div><div class="body">${body}</div></div>
     <div class="rail">
       <button type="button" class="rail-b${liked}" data-like aria-pressed="${!!liked}" aria-label="J’aime"><span class="glass round">${ICON.heart}</span>J’aime</button>
@@ -359,8 +361,13 @@ function emptyFeed() {
   setColor("#3A4A6B");
 }
 function setColor(col) {
-  document.documentElement.style.setProperty("--c", col);
-  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = col;
+  document.documentElement.style.setProperty("--c0", col);
+  requestAnimationFrame(syncThemeColor);
+}
+/* Couleur de la barre d'état (Safari) : celle qui est vraiment affichée */
+function syncThemeColor() {
+  const m = document.querySelector('meta[name="theme-color"]');
+  if (m) m.content = getComputedStyle(document.body).backgroundColor || "#17202B";
 }
 function onCurrent(el) {
   if (current === el) return;
@@ -503,7 +510,6 @@ function renderSheet() {
   const counts = {};
   cs.filter(c => d.courses.includes(c.id)).forEach(c => Object.entries(c.counts || {}).forEach(([t, n]) => { const k = typeKeyOf(t); counts[k] = (counts[k] || 0) + n; }));
   $("#types").innerHTML = TYPES.map(t => `<button type="button" class="tbtn" data-type="${t.k}" aria-pressed="${d.types.includes(t.k)}">${t.l} <small>${counts[t.k] || 0}</small></button>`).join("");
-  $("#use-admi").checked = !!d.useAdmi;
   const total = cs.filter(c => d.courses.includes(c.id)).reduce((a, c) => a + Object.entries(c.counts || {}).filter(([t]) => d.types.includes(typeKeyOf(t))).reduce((x, [, n]) => x + n, 0), 0);
   const nc = cs.filter(c => d.courses.includes(c.id)).length;
   const btn = $("#apply");
@@ -527,14 +533,13 @@ $("#sheet").addEventListener("click", e => {
   const ty = e.target.closest("[data-type]");
   if (ty) { const k = ty.dataset.type; d.types = d.types.includes(k) ? d.types.filter(x => x !== k) : d.types.concat(k); if (!d.types.length) d.types = [k]; renderSheet(); return; }
 });
-$("#use-admi").addEventListener("change", e => { if (draft) draft.useAdmi = e.target.checked; });
 $("#apply").addEventListener("click", async () => {
   const d = draft;
   S.st.settings = d; markDirty();
   closeSheet();
   S.session = null; renderSession();
   await ensureCourses(d.courses);
-  if (d.useAdmi) await loadAdmi();
+  if (d.useAdmi) { try { await loadAdmi(); } catch (e) {} }
   renderTop();
   showView("feed");
   resetFeed();
@@ -549,6 +554,43 @@ function renderTop() {
   $("#chips").innerHTML = cs.map(c => `<button type="button" class="chip" data-c="${c.id}" style="--cc:${c.bg}">${esc(c.short)}</button>`).join("");
 }
 $("#chips").addEventListener("click", openSheet);
+
+/* =====================================================================
+   Réglages : apparence (thème, style des cartes), révision, compte
+   ===================================================================== */
+const LOOK_KEY = "scrollib-look";
+function look() { const s = settings() || {}; s.look = s.look || {}; s.look.theme = s.look.theme || "auto"; s.look.cards = s.look.cards || "color"; return s.look; }
+function applyLook(l) {
+  const r = document.documentElement;
+  if (l.theme === "auto") delete r.dataset.theme; else r.dataset.theme = l.theme;
+  r.dataset.cards = l.cards;
+  try { localStorage.setItem(LOOK_KEY, JSON.stringify(l)); } catch (e) {}
+  requestAnimationFrame(syncThemeColor);
+}
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => requestAnimationFrame(syncThemeColor));
+function renderPrefs() {
+  const l = look(), s = settings();
+  $$("#pref-theme [data-theme-v]").forEach(b => b.setAttribute("aria-checked", b.dataset.themeV === l.theme));
+  $$("#pref-cards [data-cards-v]").forEach(b => b.setAttribute("aria-checked", b.dataset.cardsV === l.cards));
+  $("#use-admi").checked = !!s.useAdmi;
+  const n = s.courses.filter(id => (courseOf(id) || {}).sem === s.sem).length;
+  $("#pref-courses-v").textContent = "S" + s.sem + " · " + n + " matière" + (n > 1 ? "s" : "");
+  $("#acct-name").textContent = S.name;
+  $("#pref-about").textContent = "Scrollib · " + S.data.total.toLocaleString("fr-FR") + " cartes tirées d’Admifrib.";
+}
+$("#pref-theme").addEventListener("click", e => {
+  const b = e.target.closest("[data-theme-v]"); if (!b) return;
+  look().theme = b.dataset.themeV; applyLook(look()); markDirty(); renderPrefs();
+});
+$("#pref-cards").addEventListener("click", e => {
+  const b = e.target.closest("[data-cards-v]"); if (!b) return;
+  look().cards = b.dataset.cardsV; applyLook(look()); markDirty(); renderPrefs();
+});
+$("#use-admi").addEventListener("change", async e => {
+  settings().useAdmi = e.target.checked; markDirty();
+  if (e.target.checked) { try { await loadAdmi(); toast("Le scroll tient compte de ta progression Admifrib"); } catch (er) { toast("Progression Admifrib illisible pour l’instant (hors ligne ?)"); } }
+});
+$("#pref-courses").onclick = openSheet;
 
 /* ---------- Sessions ciblées (cartes à revoir, chapitres à repasser) ---------- */
 function startSession(ses) {
@@ -569,14 +611,16 @@ function showView(v) {
   S.view = v;
   $$(".dock button").forEach(b => b.toggleAttribute("aria-current", false));
   $(`.dock button[data-view="${v}"]`).setAttribute("aria-current", "page");
-  const prog = v === "prog";
-  $("#prog").hidden = !prog;
-  $("#chips-row").hidden = prog;
-  $("#session").hidden = prog || !S.session;
-  document.body.classList.toggle("light", prog);
-  const m = document.querySelector('meta[name="theme-color"]');
-  if (prog) { if (m) m.content = getComputedStyle(document.documentElement).getPropertyValue("--paper").trim() || "#F5F6F8"; renderProg(); }
-  else if (current && current._card) setColor((courseOf(current._card.co) || {}).bg || "#17202B");
+  const page = v !== "feed";
+  $("#prog").hidden = v !== "prog";
+  $("#prefs").hidden = v !== "prefs";
+  $("#chips-row").hidden = page;
+  $("#session").hidden = page || !S.session;
+  document.body.classList.toggle("light", page);
+  if (v === "prog") renderProg();
+  if (v === "prefs") renderPrefs();
+  if (!page && current && current._card) setColor((courseOf(current._card.co) || {}).bg || "#17202B");
+  requestAnimationFrame(syncThemeColor);
 }
 $$(".dock button").forEach(b => b.onclick = () => showView(b.dataset.view));
 $$("#prog [data-src]").forEach(b => b.onclick = () => { S.progTab = b.dataset.src; renderProg(); });
@@ -759,20 +803,6 @@ async function start() {
     feed.focus({ preventScroll: true });
   });
 }
-
-/* iPhone, appli ajoutée à l'écran d'accueil : iOS donne parfois une fenêtre plus courte que
-   l'écran (il retire la hauteur de la barre d'état), d'où une bande vide en bas et une barre
-   du bas trop haute. On cale toute l'appli sur la vraie hauteur de l'écran. */
-function fitHeight() {
-  const standalone = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
-  let h = window.innerHeight;
-  const portrait = window.innerWidth < window.innerHeight;
-  if (standalone && portrait && screen.height - h > 20 && screen.height - h < 140) h = screen.height;
-  document.documentElement.style.setProperty("--app-h", h + "px");
-}
-fitHeight();
-window.addEventListener("resize", fitHeight);
-window.addEventListener("orientationchange", () => setTimeout(fitHeight, 300));
 
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 start();
