@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Scrollib</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Réviser les cours d'Admifrib en scrollant : définitions, flashcards, QCM et exercices.">
+<meta name="theme-color" content="#17202B">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Scrollib">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="data/admi.css">
+<link rel="stylesheet" href="app.css?v=1">
+<script src="config.js?v=1"></script>
+<script defer src="vendor/katex/katex.min.js"></script>
+<script type="module" src="app.js?v=1"></script>
+</head>
+<body>
+
+<!-- ===== Connexion (mêmes comptes qu'Admifrib) ===== -->
+<div id="gate" data-state="loading">
+  <div class="gate-card">
+    <div class="logo" aria-hidden="true"><span></span><span></span><span></span></div>
+    <h1>Scrollib</h1>
+    <p class="gate-sub">Révise tes cours Admifrib en scrollant.</p>
+    <p class="gate-loading" aria-live="polite">Chargement…</p>
+    <form id="gate-form" novalidate>
+      <label class="field"><span>Nom d’utilisateur Admifrib</span>
+        <input id="gate-user" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="24" required></label>
+      <label class="field"><span>Mot de passe <button type="button" id="gate-eye">Afficher</button></span>
+        <input id="gate-pass" type="password" autocomplete="current-password" required></label>
+      <button id="gate-submit" class="btn-main" type="submit">Se connecter</button>
+      <p class="gate-hint">Pas encore de compte ? <a id="gate-admi" href="#" target="_blank" rel="noopener">Crée-le sur Admifrib</a>, puis reviens ici.</p>
+    </form>
+    <p id="gate-msg" role="alert"></p>
+  </div>
+</div>
+
+<!-- ===== Application ===== -->
+<div id="app" hidden>
+
+  <header class="top">
+    <a id="to-admi" class="glass pill" href="#" target="_blank" rel="noopener">
+      <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Admifrib</a>
+    <div class="brand">Scrollib</div>
+    <button id="sem-btn" class="glass pill mono" type="button" aria-haspopup="dialog" aria-label="Semestre et matières">
+      <span id="sem-label">S1</span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+  </header>
+
+  <div class="chips" id="chips-row">
+    <button id="filter-btn" class="glass round" type="button" aria-label="Choisir les matières et les types de cartes">
+      <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg></button>
+    <div id="chips" class="chip-list"></div>
+  </div>
+
+  <div id="session" class="glass session" hidden>
+    <span id="session-label"></span>
+    <button id="session-quit" type="button">Quitter</button>
+  </div>
+
+  <main id="feed" aria-label="Cartes de révision" tabindex="-1"></main>
+
+  <section id="prog" class="prog" hidden aria-label="Ma progression">
+    <div class="prog-in">
+      <div class="prog-head">
+        <h1>Ma progression</h1>
+        <p class="acct"><span id="acct-name"></span> · <button id="logout" type="button">Se déconnecter</button></p>
+      </div>
+      <div class="seg dark" role="tablist" aria-label="Source">
+        <button type="button" role="tab" data-src="scrollib" aria-selected="true">Scrollib</button>
+        <button type="button" role="tab" data-src="admifrib" aria-selected="false">Admifrib</button>
+      </div>
+      <div id="prog-scrollib"></div>
+      <div id="prog-admifrib" hidden></div>
+    </div>
+  </section>
+
+  <nav class="dock glass" aria-label="Navigation">
+    <button type="button" data-view="feed" aria-current="page">
+      <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="3"/><path d="M12 8v5M9.5 10.5L12 8l2.5 2.5"/></svg>Scroll</button>
+    <button type="button" data-view="prog">
+      <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Progression</button>
+  </nav>
+</div>
+
+<!-- ===== Feuille : semestre, matières, types, réglages ===== -->
+<div id="sheet" class="sheet-wrap" hidden>
+  <div class="sheet-backdrop" data-close></div>
+  <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+    <div class="grab" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <h2 id="sheet-title">Tu révises quoi ?</h2>
+      <button class="x" type="button" data-close aria-label="Fermer"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="sheet-body">
+      <div class="grp">
+        <span class="lbl">Semestre</span>
+        <div id="sems" class="seg sems" role="radiogroup" aria-label="Semestre"></div>
+      </div>
+      <div class="grp">
+        <div class="lbl-row"><span class="lbl" id="courses-lbl">Matières</span><button type="button" id="all-courses" class="link">Tout cocher</button></div>
+        <div id="courses" class="course-list"></div>
+      </div>
+      <div class="grp">
+        <span class="lbl">Types de cartes</span>
+        <div id="types" class="type-grid"></div>
+      </div>
+      <div class="grp">
+        <span class="lbl">Réglages</span>
+        <label class="switch-row">
+          <span class="sw-t"><b>Utiliser ma progression Admifrib</b>
+            <small>Désactivé : le scroll s’adapte seulement à tes « Je sais / Je sais pas » ici. Activé : il fait aussi remonter tes chapitres « À repasser » et tes QCM faibles d’Admifrib.</small></span>
+          <input id="use-admi" type="checkbox" role="switch">
+          <span class="sw" aria-hidden="true"><i></i></span>
+        </label>
+      </div>
+    </div>
+    <div class="sheet-foot"><button id="apply" class="btn-main" type="button">C’est parti</button></div>
+  </section>
+</div>
+
+<!-- ===== Lecteur : correction d'exercice, carte longue ===== -->
+<div id="reader" class="sheet-wrap" hidden>
+  <div class="sheet-backdrop" data-close></div>
+  <section class="sheet reader" role="dialog" aria-modal="true" aria-labelledby="reader-title">
+    <div class="grab" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <h2 id="reader-title">Correction</h2>
+      <button class="x" type="button" data-close aria-label="Fermer"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="sheet-body rich" id="reader-body"></div>
+    <div class="sheet-foot" id="reader-foot"></div>
+  </section>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

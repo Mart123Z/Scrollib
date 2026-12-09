@@ -1,0 +1,73 @@
+SCROLLIB — RÉVISER LES COURS D'ADMIFRIB EN SCROLLANT
+====================================================
+
+Une carte plein écran à la fois, dans la couleur de sa matière : définitions, formules,
+flashcards, QCM, exercices, pièges et mémos. On glisse vers le haut pour passer à la suivante.
+« Je sais » / « Je sais pas » règle le retour des cartes, ❤ pour aimer, 📖 « Cours » pour
+ouvrir le bon chapitre dans Admifrib.
+
+Contenu du dossier
+  index.html, app.css, app.js    l'application (une seule page)
+  config.js                      configuration Firebase (le même projet qu'Admifrib) + adresse d'Admifrib
+  data/                          les cartes, extraites d'Admifrib (ne pas modifier à la main)
+  tools/build-data.cjs           le script qui extrait les cartes d'Admifrib
+  .github/workflows/maj-cours.yml la mise à jour automatique des cartes
+  manifest.webmanifest, sw.js, icons/   installation sur l'écran d'accueil + hors ligne
+  vendor/katex/                  affichage des formules de maths (copie de celui d'Admifrib)
+  regles-firestore.txt           les règles Firestore complètes (Admifrib + Scrollib)
+
+Admifrib n'est JAMAIS modifié : Scrollib lit ses fichiers et, avec le compte de l'élève,
+lit sa progression Admifrib. Il n'y écrit rien.
+
+---------------------------------------------------------------
+1. METTRE EN LIGNE (GitHub Pages)
+   - Dépôt Scrollib > Settings > Pages > Source : « Deploy from a branch »
+     > Branch : main, / (root) > Save.
+   - Après 1 à 2 minutes : https://mart123z.github.io/Scrollib/
+
+2. RÈGLES FIRESTORE (une seule chose à ajouter)
+   - Console Firebase > projet « admifreeble » > Firestore Database > onglet « Règles ».
+   - Remplace tout par le contenu de regles-firestore.txt > Publier.
+   - C'est exactement tes règles actuelles, plus un bloc à la fin :
+       match /scrollib/{uid} { allow read, write: if signedIn() && request.auth.uid == uid; }
+     Chaque compte a UN document « scrollib/{son uid} », dans une collection à part :
+     rien ne touche aux données d'Admifrib.
+
+3. CONNEXION
+   - Mêmes comptes qu'Admifrib (même nom d'utilisateur, même mot de passe).
+   - Sur mart123z.github.io, le domaine est déjà autorisé (c'est celui d'Admifrib) : rien à faire.
+     Si un jour tu mets Scrollib sur un autre domaine (nom de domaine perso) :
+     Firebase > Authentication > Settings > Domaines autorisés > ajoute ce domaine.
+   - Les comptes se créent sur Admifrib (Scrollib propose seulement « Se connecter »).
+
+4. INSTALLER SUR L'IPHONE
+   - Ouvre l'adresse dans Safari > bouton Partager > « Sur l'écran d'accueil » > Ajouter.
+   - Scrollib s'ouvre alors en plein écran, comme une appli, et marche aussi hors ligne
+     (la progression est envoyée dès que la connexion revient).
+
+5. NOUVEAUX COURS DANS ADMIFRIB → SCROLLIB
+   - Automatique : toutes les 6 heures, GitHub relit Admifrib et met à jour data/
+     (onglet Actions du dépôt Scrollib, « Mettre à jour les cours »).
+   - Tout de suite : onglet Actions > « Mettre à jour les cours » > Run workflow.
+   - À la main sur ton ordinateur (Node.js installé, les deux dépôts côte à côte) :
+       npm install && npx playwright install chromium && npm run cours
+   - GitHub met en pause les tâches automatiques d'un dépôt resté 60 jours sans commit :
+     dans ce cas, onglet Actions > « Mettre à jour les cours » > Enable workflow.
+   - Un cours ajouté avec un nouveau semestre (S2, S3…) apparaît dans ce semestre.
+     S4 et S5 restent grisés pour l'instant.
+
+---------------------------------------------------------------
+L'ALGORITHME DU SCROLL
+  - Chaque carte a un niveau. « Je sais » l'espace : 20 min, 1 jour, 3 jours, 8 jours,
+    3 semaines, 2 mois. « Je sais pas » la remet au début et la remontre quelques cartes plus tard.
+  - Les cartes jamais vues se mélangent aux révisions ; les cartes acquises (3 « Je sais »
+    espacés) reviennent rarement. Les types alternent (définition, QCM, flashcard…).
+  - Réglage « Utiliser ma progression Admifrib » (désactivé par défaut, bouton S1 en haut) :
+    s'il est activé, le scroll fait aussi remonter les chapitres « À repasser » et les QCM
+    faibles d'Admifrib, et montre moins les flashcards déjà maîtrisées dans Admifrib.
+
+CONSOMMATION FIREBASE (offre gratuite : 50 000 lectures et 20 000 écritures par jour)
+  - Contenu des cours : 0 lecture (fichiers sur GitHub Pages).
+  - Ouverture de Scrollib : 1 lecture (+ 1 si la progression Admifrib est affichée ou utilisée).
+  - En scrollant : au plus 1 écriture toutes les 30 secondes, et une à la fermeture.
+    Une heure de révision ≈ 120 écritures au maximum ; 100 élèves actifs restent loin des limites.

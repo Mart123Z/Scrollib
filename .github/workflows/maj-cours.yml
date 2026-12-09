@@ -1,0 +1,53 @@
+# Met à jour les cours de Scrollib à partir d'Admifrib, tout seul.
+# - toutes les 6 heures, et à la demande (onglet Actions > « Mettre à jour les cours » > Run workflow) ;
+# - lit le dépôt Mart123Z/admifreeble (sans jamais le modifier) et régénère data/ ;
+# - ne fait un commit que si le contenu a changé.
+name: Mettre à jour les cours
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: maj-cours
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Scrollib
+        uses: actions/checkout@v4
+
+      - name: Admifrib (lecture seule)
+        uses: actions/checkout@v4
+        with:
+          repository: Mart123Z/admifreeble
+          path: admifreeble
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Navigateur sans écran
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+
+      - name: Extraire les cartes
+        run: node tools/build-data.cjs admifreeble data
+
+      - name: Enregistrer si quelque chose a changé
+        run: |
+          rm -rf admifreeble
+          git add data
+          if git diff --cached --quiet; then echo "Rien de nouveau dans Admifrib"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898341+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Cours mis à jour depuis Admifrib"
+          git push
