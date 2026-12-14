@@ -1,15 +1,15 @@
 rules_version = '2';
 // =====================================================================
 //  RÈGLES FIRESTORE DU PROJET « admifreeble »
-//  Un seul jeu de règles pour les 4 sites qui partagent ce projet (mêmes comptes) :
-//  Admifreeble, Scrollib, SAiM (SAM) et Moyennes IESEG (Mieseg).
+//  Un seul jeu de règles pour les 5 sites qui partagent ce projet (mêmes comptes) :
+//  Admifreeble, Scrollib, SAiM (SAM), Moyennes IESEG (Mieseg) et le site SAM (page « Mon compte »).
 //  À coller EN ENTIER dans Firebase > projet admifreeble > Firestore Database > Règles > Publier.
 //  Tout ce qui n'est pas autorisé ci-dessous est refusé.
 //
-//  Ce fichier est IDENTIQUE dans les 4 dépôts GitHub :
+//  Ce fichier est IDENTIQUE dans les 5 dépôts GitHub :
 //    admifreeble/regles-firestore.txt · Scrollib/regles-firestore.txt
-//    SAiM/regles-firestore.txt        · moyennes-ieseg/firestore.rules
-//  Si tu le modifies, recopie-le dans les 4 : sinon, coller une ancienne version
+//    SAiM/regles-firestore.txt        · moyennes-ieseg/firestore.rules · SAM/regles-firestore.txt
+//  Si tu le modifies, recopie-le dans les 5 : sinon, coller une ancienne version
 //  dans Firebase effacerait les règles d'un autre site.
 // =====================================================================
 service cloud.firestore {
@@ -128,6 +128,19 @@ service cloud.firestore {
         && request.resource.data.studentUid is string
         && request.resource.data.studentName is string && request.resource.data.studentName.size() <= 80
         && exists(/databases/$(database)/documents/mieseg/$(request.resource.data.studentUid)/viewers/$(parentId));
+    }
+
+    // ---------------- ABONNEMENTS (site SAM, page « Mon compte ») ----------------
+    // Plan, période, dates et factures. Chacun LIT les siens ; PERSONNE ne peut les écrire depuis
+    // un site, pas même l'administrateur : seul le serveur de paiement les écrit, avec le SDK Admin
+    // de Firebase (qui ne passe pas par ces règles). Sinon, n'importe qui pourrait s'offrir Ultra.
+    match /abonnements/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow write: if false;
+    }
+    match /abonnements/{uid}/factures/{factureId} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow write: if false;
     }
   }
 }
