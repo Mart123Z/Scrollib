@@ -5,7 +5,7 @@
 
    - Se connecter : nom d'utilisateur (élève) ou adresse e-mail (parent).
    - Créer un compte élève : nom d'utilisateur + mot de passe (adresse fictive @fiches-ieseg.example.com).
-   - Créer un compte parent : prénom, vraie adresse e-mail, mot de passe.
+   - Créer un compte parent : vraie adresse e-mail et mot de passe.
    - Un parent connecté dans une appli voit un écran « Espace parent » qui l'envoie vers le site SAM,
      où il relie ses enfants, voit leurs notes et leur abonnement et peut les abonner.
 
@@ -111,7 +111,6 @@ export function createGate(o) {
       </div>
       <form id="sg-form" novalidate>
         <p class="sg-hint" id="sg-mode-hint" hidden></p>
-        <div id="sg-name-row" hidden><label for="sg-name">Ton prénom (ou « Maman », « Papa »…)</label><input id="sg-name" maxlength="80" autocomplete="given-name"></div>
         <label for="sg-user" id="sg-user-label">Nom d’utilisateur ou e-mail (parent)</label>
         <input id="sg-user" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required>
         <label for="sg-pass">Mot de passe <button type="button" class="sg-link" id="sg-eye">Afficher</button></label>
@@ -143,7 +142,6 @@ export function createGate(o) {
     mode = m;
     el.querySelectorAll("[data-sg]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.sg === m)));
     $("#sg-mode-hint").hidden = m === "login"; $("#sg-mode-hint").textContent = HINT[m] || "";
-    $("#sg-name-row").hidden = m !== "parent";
     $("#sg-confirm-row").hidden = m === "login";
     $("#sg-student-hint").hidden = m !== "student";
     $("#sg-user-label").textContent = m === "login" ? "Nom d’utilisateur ou e-mail (parent)" : m === "parent" ? "Ton adresse e-mail" : "Nom d’utilisateur";
@@ -169,7 +167,6 @@ export function createGate(o) {
       if (pass.length < 6) { msg.textContent = "Mot de passe trop court : 6 caractères minimum."; return; }
       if (pass !== $("#sg-confirm").value) { msg.textContent = "Les deux mots de passe ne sont pas identiques."; return; }
     } else if (mode === "parent") {
-      if (!$("#sg-name").value.trim()) { msg.textContent = "Indique ton prénom (ou « Maman », « Papa »…)."; return; }
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(id) || isStudentEmail(id)) { msg.textContent = "Entre une adresse e-mail valide."; return; }
       if (pass.length < 8) { msg.textContent = "Mot de passe trop court : 8 caractères minimum."; return; }
       if (pass !== $("#sg-confirm").value) { msg.textContent = "Les deux mots de passe ne sont pas identiques."; return; }
@@ -181,10 +178,7 @@ export function createGate(o) {
         const user = await api.createUser(name + "@" + DOMAIN, pass);
         if (o.onStudentCreated) await o.onStudentCreated(user, name);
       } else if (mode === "parent") {
-        const name = $("#sg-name").value.trim().slice(0, 80);
-        if (o.onParentName) o.onParentName(name);
-        const user = await api.createUser(id, pass);
-        if (api.setName) await api.setName(user, name).catch(() => {});
+        await api.createUser(id, pass);
       } else await api.signIn(loginEmail(id), pass);
       msg.textContent = "";
     } catch (err) { msg.textContent = authError(err); if (o.onError) o.onError(err); }
