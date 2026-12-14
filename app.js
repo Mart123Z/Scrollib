@@ -8,10 +8,11 @@
  *   (20 min, 1 j, 3 j, 8 j, 3 sem., 2 mois), les cartes jamais vues sont mélangées au reste.
  */
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut }
-  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword,
+  updateProfile, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, serverTimestamp }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { createGate, isStudentEmail, SAM_ACCOUNT } from "./connexion.js?v=1";
 
 const DOMAIN = "fiches-ieseg.example.com";          // comme Admifreeble : adresse fictive, aucun e-mail envoyé
 const ADMI = (window.ADMIFRIB_URL || "https://mart123z.github.io/admifreeble/").replace(/\/?$/, "/");
@@ -753,50 +754,47 @@ async function renderProgAdmi() {
 /* =====================================================================
    Connexion et démarrage
    ===================================================================== */
-const gate = $("#gate"), gmsg = $("#gate-msg");
-const ERR = {
-  "auth/invalid-credential": "Nom d'utilisateur ou mot de passe incorrect.",
-  "auth/wrong-password": "Nom d'utilisateur ou mot de passe incorrect.",
-  "auth/user-not-found": "Aucun compte avec ce nom d'utilisateur. Crée-le d'abord sur Admifreeble.",
-  "auth/invalid-email": "Nom d'utilisateur invalide.",
-  "auth/too-many-requests": "Trop d'essais. Patiente quelques minutes avant de réessayer.",
-  "auth/network-request-failed": "Pas de connexion internet."
-};
-$("#gate-admi").href = ADMI;
-$("#gate-eye").onclick = () => { const p = $("#gate-pass"), show = p.type === "password"; p.type = show ? "text" : "password"; $("#gate-eye").textContent = show ? "Masquer" : "Afficher"; };
+/* Écran de connexion commun (connexion.js, identique dans les 5 dépôts) */
+let auth = null;
+const gateUI = createGate({
+  el: $("#gate"),
+  app: { key: "scr", name: "Scrollib", logo: $("#gate-logo-src").innerHTML, sub: "Révise tes cours Admifreeble en scrollant." },
+  api: {
+    signIn: (e, p) => signInWithEmailAndPassword(auth, e, p),
+    createUser: async (e, p) => (await createUserWithEmailAndPassword(auth, e, p)).user,
+    setName: (u, n) => updateProfile(u, { displayName: n }),
+    resetPassword: e => sendPasswordResetEmail(auth, e),
+    signOut: () => signOut(auth)
+  },
+  /* Même document de départ que celui créé par Admifreeble */
+  onStudentCreated: (u, name) => setDoc(doc(S.db, "users", u.uid), { name, created: serverTimestamp(), data: {} }, { merge: true }).catch(() => {})
+});
+const acctLink = $("#acct-sam"); if (acctLink) acctLink.href = SAM_ACCOUNT + "#mes-parents";
 
 async function start() {
   try { S.data = await fetchJSON("data/courses.json"); }
-  catch (e) { gate.dataset.state = "form"; gmsg.textContent = "Impossible de charger les cours. Vérifie ta connexion puis recharge la page."; return; }
+  catch (e) { gateUI.show("error", "Impossible de charger les cours. Vérifie ta connexion puis recharge la page."); return; }
   const cfg = window.FIREBASE_CONFIG;
   const app = initializeApp(cfg);
-  const auth = getAuth(app);
+  auth = getAuth(app);
   S.db = getFirestore(app);
 
-  $("#gate-form").onsubmit = async e => {
-    e.preventDefault();
-    const name = $("#gate-user").value.trim().toLowerCase(), pass = $("#gate-pass").value;
-    if (!/^[a-z0-9._-]{3,24}$/.test(name)) { gmsg.textContent = "Nom d'utilisateur : celui de ton compte Admifreeble."; return; }
-    const btn = $("#gate-submit"); btn.disabled = true; gmsg.textContent = "Connexion…";
-    try { await signInWithEmailAndPassword(auth, name + "@" + DOMAIN, pass); }
-    catch (err) { gmsg.textContent = ERR[err.code] || ("Erreur : " + (err.code || err.message)); }
-    finally { btn.disabled = false; }
-  };
   $("#logout").onclick = async () => { await flush(); await signOut(auth); location.reload(); };
 
   onAuthStateChanged(auth, async user => {
     if (!user) {
-      S.uid = null; gate.dataset.state = "form"; $("#app").hidden = true;
-      setTimeout(() => $("#gate-user").focus(), 60);
+      S.uid = null; gateUI.show("form", ""); $("#app").hidden = true;
       return;
     }
-    gate.dataset.state = "loading"; gmsg.textContent = "";
+    /* Compte parent : pas de révisions, on l'envoie vers son espace parent */
+    if (!isStudentEmail(user.email)) { S.uid = null; $("#app").hidden = true; gateUI.parent(user); return; }
+    gateUI.show("loading", "");
     S.uid = user.uid; S.name = (user.email || "").split("@")[0];
     S.ref = doc(S.db, "scrollib", user.uid);
     await loadState();
     await ensureCourses(settings().courses);
     if (settings().useAdmi) { try { await loadAdmi(); } catch (e) {} }
-    gate.dataset.state = "off";
+    gateUI.show("off");
     $("#app").hidden = false;
     renderTop(); renderSession();
     resetFeed();

@@ -357,3 +357,4 @@ body.light .brand{text-shadow:none}
 .look[data-cards-v="plain"] .mini s{background:#A8501A}
 .look[aria-checked="true"] .mini{border-color:#0A84FF;box-shadow:0 0 0 3px color-mix(in srgb,#0A84FF 25%,transparent)}
 .look[aria-checked="true"]{font-weight:700}
+a.ios-row{text-decoration:none}

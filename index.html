@@ -21,33 +21,18 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,500;0,600;0,700;1,500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap">
 <link rel="stylesheet" href="vendor/katex/katex.min.css">
 <link rel="stylesheet" href="data/admi.css">
-<link rel="stylesheet" href="app.css?v=5">
+<link rel="stylesheet" href="app.css?v=6">
 <script>/* Apparence enregistrée sur cet appareil : appliquée avant l'affichage (pas de flash) */
 try{const l=JSON.parse(localStorage.getItem("scrollib-look")||"{}");const r=document.documentElement;if(l.theme&&l.theme!=="auto")r.dataset.theme=l.theme;r.dataset.cards=l.cards||"color";}catch(e){document.documentElement.dataset.cards="color";}</script>
 <script src="config.js?v=1"></script>
 <script defer src="vendor/katex/katex.min.js"></script>
-<script type="module" src="app.js?v=3"></script>
+<script type="module" src="app.js?v=4"></script>
 </head>
 <body>
 
 <!-- ===== Connexion (mêmes comptes qu'Admifreeble) ===== -->
-<div id="gate" data-state="loading">
-  <div class="gate-card">
-    <img class="logo" src="icons/apple-touch-icon.png?v=2" alt="" width="56" height="56">
-    <h1>Scrollib</h1>
-    <p class="gate-sub">Révise tes cours Admifreeble en scrollant.</p>
-    <p class="gate-loading" aria-live="polite">Chargement…</p>
-    <form id="gate-form" novalidate>
-      <label class="field"><span>Nom d’utilisateur Admifreeble</span>
-        <input id="gate-user" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="24" required></label>
-      <label class="field"><span>Mot de passe <button type="button" id="gate-eye">Afficher</button></span>
-        <input id="gate-pass" type="password" autocomplete="current-password" required></label>
-      <button id="gate-submit" class="btn-main" type="submit">Se connecter</button>
-      <p class="gate-hint">Pas encore de compte ? <a id="gate-admi" href="#" target="_blank" rel="noopener">Crée-le sur Admifreeble</a>, puis reviens ici.</p>
-    </form>
-    <p id="gate-msg" role="alert"></p>
-  </div>
-</div>
+<template id="gate-logo-src"><svg viewBox="8 8 84 84" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 74C40 75 70 72 69 61C68 50 37 54 38 42C39 31 60 33 76 21"/><path d="M62 22.5L76 21L71.6 34.3"/></g></svg></template>
+<div id="gate" data-state="loading"></div>
 
 <!-- ===== Application ===== -->
 <div id="app" hidden>
@@ -135,6 +120,7 @@ try{const l=JSON.parse(localStorage.getItem("scrollib-look")||"{}");const r=docu
         <h2 class="ios-h">Compte</h2>
         <div class="ios-card">
           <div class="ios-row"><span class="ios-t">Connecté</span><span class="ios-v" id="acct-name"></span></div>
+          <a class="ios-row link-row" id="acct-sam" href="https://mart123z.github.io/SAM/compte.html#mes-parents"><span class="ios-t">Mon compte, abonnement et parents</span></a>
           <button type="button" class="ios-row link-row danger" id="logout"><span class="ios-t">Se déconnecter</span></button>
         </div>
         <p class="ios-foot" id="pref-about"></p>
