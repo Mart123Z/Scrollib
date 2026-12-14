@@ -130,16 +130,59 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/mieseg/$(request.resource.data.studentUid)/viewers/$(parentId));
     }
 
+    // ---------------- COMPTES PARENTS (site SAM, page « Mon compte ») ----------------
+    // Un parent a un vrai e-mail. Il est relié à un enfant UNIQUEMENT si l'enfant l'a autorisé :
+    // c'est le document mieseg/{enfant}/viewers/{parent} (déjà utilisé par Mieseg) qui fait foi.
+    function parentOf(childUid) {
+      return signedIn() && exists(/databases/$(database)/documents/mieseg/$(childUid)/viewers/$(request.auth.uid));
+    }
+    function linkExists(childUid, parentUid) {
+      return exists(/databases/$(database)/documents/mieseg/$(childUid)/viewers/$(parentUid));
+    }
+
+    // Profil du parent : nom affiché, e-mail et code à donner à ses enfants.
+    match /parents/{pid} {
+      allow read, delete: if isOwner(pid);
+      allow create, update: if isOwner(pid)
+        && request.resource.data.keys().hasOnly(['name', 'email', 'code', 'createdAt'])
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 80
+        && request.resource.data.email is string && request.resource.data.email.size() <= 200
+        && request.resource.data.code is string && request.resource.data.code.size() == 8;
+    }
+
+    // Liste des enfants d'un parent. Une ligne n'existe que si l'enfant a autorisé ce parent ;
+    // le parent ou l'enfant peuvent la retirer.
+    match /parents/{pid}/enfants/{cid} {
+      allow read: if isOwner(pid);
+      allow delete: if isOwner(pid) || isOwner(cid);
+      allow create: if (isOwner(pid) || isOwner(cid)) && linkExists(cid, pid)
+        && request.resource.data.keys().hasOnly(['name', 'createdAt'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 80;
+    }
+
+    // Code parent → compte parent. Lisible un par un par un compte connecté qui connaît le code
+    // (jamais listable), créé et supprimé seulement par son parent.
+    match /codesParents/{code} {
+      allow get: if signedIn();
+      allow create: if signedIn() && code.size() == 8
+        && request.resource.data.keys().hasOnly(['parent', 'name', 'email', 'createdAt'])
+        && request.resource.data.parent == request.auth.uid
+        && request.resource.data.name is string && request.resource.data.name.size() <= 80
+        && request.resource.data.email is string && request.resource.data.email.size() <= 200;
+      allow delete: if signedIn() && resource.data.parent == request.auth.uid;
+    }
+
     // ---------------- ABONNEMENTS (site SAM, page « Mon compte ») ----------------
-    // Plan, période, dates et factures. Chacun LIT les siens ; PERSONNE ne peut les écrire depuis
-    // un site, pas même l'administrateur : seul le serveur de paiement les écrit, avec le SDK Admin
-    // de Firebase (qui ne passe pas par ces règles). Sinon, n'importe qui pourrait s'offrir Ultra.
+    // Plan, période, dates et factures. Chacun LIT les siens (et un parent autorisé, ceux de son
+    // enfant) ; PERSONNE ne peut les écrire depuis un site, pas même l'administrateur : seul le
+    // serveur de paiement les écrit, avec le SDK Admin de Firebase (qui ne passe pas par ces
+    // règles). Sinon, n'importe qui pourrait s'offrir Ultra.
     match /abonnements/{uid} {
-      allow read: if isOwner(uid) || isAdmin();
+      allow read: if isOwner(uid) || isAdmin() || parentOf(uid);
       allow write: if false;
     }
     match /abonnements/{uid}/factures/{factureId} {
-      allow read: if isOwner(uid) || isAdmin();
+      allow read: if isOwner(uid) || isAdmin() || parentOf(uid);
       allow write: if false;
     }
   }
