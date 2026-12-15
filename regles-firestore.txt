@@ -55,6 +55,18 @@ service cloud.firestore {
             && request.resource.data.get('src', 'perso') in ['perso', 'sam']));
     }
 
+    // Rappels (abonnement Ultra et admin) : le travail à faire de l'élève (onglet Rappels d'Admifreeble),
+    // ajouté par lui ou par SAM. Chacun ne voit que les siens.
+    match /users/{uid}/rappels/{id} {
+      allow read: if isOwner(uid) && (isAdmin() || isUltra(uid));
+      allow delete: if isOwner(uid);
+      allow create, update: if isOwner(uid) && (isAdmin() || isUltra(uid))
+        && request.resource.data.keys().hasOnly(['title', 'note', 'course', 'due', 'time', 'prio', 'eval', 'dur', 'done', 'doneAt', 'x', 'y', 'src', 'ts'])
+        && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 200
+        && (!('note' in request.resource.data) || (request.resource.data.note is string && request.resource.data.note.size() <= 2000))
+        && request.resource.data.get('src', 'perso') in ['perso', 'sam'];
+    }
+
     // Annonces et calendrier : lisibles par tous les connectés, modifiables par l'admin seulement.
     match /announcements/{id} {
       allow read: if signedIn();
