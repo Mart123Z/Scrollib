@@ -48,7 +48,8 @@ service cloud.firestore {
             && request.resource.data.keys().hasOnly(['url', 'ts'])
             && request.resource.data.url is string && request.resource.data.url.size() <= 1500)
           || (id != '_ics'
-            && request.resource.data.keys().hasOnly(['date', 'time', 'end', 'title', 'type', 'course', 'note', 'src', 'ts'])
+            && request.resource.data.keys().hasOnly(['date', 'time', 'end', 'title', 'type', 'course', 'note', 'src', 'ts', 'chs'])
+            && (!('chs' in request.resource.data) || (request.resource.data.chs is list && request.resource.data.chs.size() <= 12))
             && request.resource.data.date is string && request.resource.data.date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
             && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 140
             && (!('note' in request.resource.data) || (request.resource.data.note is string && request.resource.data.note.size() <= 1000))
@@ -61,7 +62,8 @@ service cloud.firestore {
       allow read: if isOwner(uid) && (isAdmin() || isUltra(uid));
       allow delete: if isOwner(uid);
       allow create, update: if isOwner(uid) && (isAdmin() || isUltra(uid))
-        && request.resource.data.keys().hasOnly(['title', 'note', 'course', 'due', 'time', 'prio', 'eval', 'dur', 'done', 'doneAt', 'x', 'y', 'src', 'ts'])
+        && request.resource.data.keys().hasOnly(['title', 'note', 'course', 'due', 'time', 'prio', 'eval', 'dur', 'done', 'doneAt', 'x', 'y', 'src', 'ts', 'chs'])
+        && (!('chs' in request.resource.data) || (request.resource.data.chs is list && request.resource.data.chs.size() <= 12))
         && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 200
         && (!('note' in request.resource.data) || (request.resource.data.note is string && request.resource.data.note.size() <= 2000))
         && request.resource.data.get('src', 'perso') in ['perso', 'sam'];
