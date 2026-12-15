@@ -32,6 +32,29 @@ service cloud.firestore {
       allow read, write: if isOwner(uid);
     }
 
+    // Agenda perso (abonnement Ultra et admin) : dates ajoutées par l'élève ou par SAM, et le lien
+    // iCal de son calendrier Outlook (document « _ics »). Le calendrier Outlook lui-même n'est JAMAIS
+    // enregistré : il est relu à chaque ouverture via le relais. Chacun ne voit que le sien.
+    function isUltra(uid) {
+      return exists(/databases/$(database)/documents/abonnements/$(uid))
+        && get(/databases/$(database)/documents/abonnements/$(uid)).data.get('plan', 'free') == 'ultra'
+        && get(/databases/$(database)/documents/abonnements/$(uid)).data.get('statut', 'actif') != 'expire';
+    }
+    match /users/{uid}/agenda/{id} {
+      allow read: if isOwner(uid) && (isAdmin() || isUltra(uid));
+      allow delete: if isOwner(uid);
+      allow create, update: if isOwner(uid) && (isAdmin() || isUltra(uid))
+        && ((id == '_ics'
+            && request.resource.data.keys().hasOnly(['url', 'ts'])
+            && request.resource.data.url is string && request.resource.data.url.size() <= 1500)
+          || (id != '_ics'
+            && request.resource.data.keys().hasOnly(['date', 'time', 'end', 'title', 'type', 'course', 'note', 'src', 'ts'])
+            && request.resource.data.date is string && request.resource.data.date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+            && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 140
+            && (!('note' in request.resource.data) || (request.resource.data.note is string && request.resource.data.note.size() <= 1000))
+            && request.resource.data.get('src', 'perso') in ['perso', 'sam']));
+    }
+
     // Annonces et calendrier : lisibles par tous les connectés, modifiables par l'admin seulement.
     match /announcements/{id} {
       allow read: if signedIn();
