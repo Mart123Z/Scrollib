@@ -12,7 +12,7 @@ import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, creat
   updateProfile, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, serverTimestamp }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { createGate, isStudentEmail, SAM_ACCOUNT } from "./connexion.js?v=1";
+import { createGate, isStudentEmail, SAM_ACCOUNT, syncProfile } from "./connexion.js?v=2";
 
 const DOMAIN = "fiches-ieseg.example.com";          // comme Admifreeble : adresse fictive, aucun e-mail envoyé
 const ADMI = (window.ADMIFRIB_URL || "https://mart123z.github.io/admifreeble/").replace(/\/?$/, "/");
@@ -789,6 +789,7 @@ async function start() {
     /* Compte parent : pas de révisions, on l'envoie vers son espace parent */
     if (!isStudentEmail(user.email)) { S.uid = null; $("#app").hidden = true; gateUI.parent(user); return; }
     gateUI.show("loading", "");
+    syncProfile(user);                                   /* profil commun (identifiant, e-mail) */
     S.uid = user.uid; S.name = (user.email || "").split("@")[0];
     S.ref = doc(S.db, "scrollib", user.uid);
     await loadState();

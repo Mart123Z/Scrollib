@@ -3,9 +3,15 @@
    Ce fichier est IDENTIQUE dans les 5 dépôts (comme regles-firestore.txt) :
    si tu le modifies, recopie-le partout.
 
-   - Se connecter : nom d'utilisateur (élève) ou adresse e-mail (parent).
-   - Créer un compte élève : nom d'utilisateur + mot de passe (adresse fictive @fiches-ieseg.example.com).
-   - Créer un compte parent : vraie adresse e-mail et mot de passe.
+   - Se connecter : identifiant OU adresse e-mail (élève comme parent).
+   - Créer un compte élève : identifiant + vraie adresse e-mail + mot de passe. Firebase garde l'adresse
+     fictive identifiant@fiches-ieseg.example.com ; la vraie adresse est rangée dans comptes/{uid} et
+     emails/{adresse} (qui permet de se connecter avec l'e-mail).
+   - Créer un compte parent : identifiant + vraie adresse e-mail (celle de Firebase) + mot de passe.
+   - Profils : comptes/{uid} { username, email, role } et identifiants/{identifiant} { uid } (réservation),
+     écrits par l'API REST de Firestore avec le jeton de l'utilisateur : ça marche quelle que soit la
+     version de Firebase de l'appli. Les applis appellent syncProfile(user) après la connexion
+     (crée le profil des anciens comptes) ; le site SAM appelle setEmail(user, e-mail) depuis « Mon compte ».
    - Un parent connecté dans une appli voit un écran « Espace parent » qui l'envoie vers le site SAM,
      où il relie ses enfants, voit leurs notes et leur abonnement et peut les abonner.
 
@@ -19,13 +25,73 @@ export const DOMAIN = "fiches-ieseg.example.com";
 export const SAM_ACCOUNT = "https://mart123z.github.io/SAM/compte.html";
 export const isStudentEmail = e => String(e || "").toLowerCase().endsWith("@" + DOMAIN);
 export const loginEmail = v => { v = String(v || "").trim(); return v.includes("@") ? v : v.toLowerCase() + "@" + DOMAIN; };
+const EMAIL_RE = /^[^@\s/]+@[^@\s/]+\.[^@\s/]+$/;
+export const isEmail = v => EMAIL_RE.test(String(v || "").trim());
+const emailKey = v => String(v || "").trim().toLowerCase();
+
+/* ---------- Profils dans Firestore, par l'API REST (projet « admifreeble ») ---------- */
+const FS = "https://firestore.googleapis.com/v1/projects/admifreeble/databases/(default)/documents/";
+const KEY = "AIzaSyDphG7z-rBcFTHbVhTxhS5HkJmEQZcLr7s";
+const enc = v => typeof v === "boolean" ? { booleanValue: v } : v instanceof Date ? { timestampValue: v.toISOString() } : { stringValue: String(v) };
+const fields = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, enc(v)]));
+const val = v => v.arrayValue ? (v.arrayValue.values || []).map(val) : v.stringValue ?? v.booleanValue ?? v.timestampValue ?? v.integerValue ?? v.doubleValue ?? null;
+const dec = f => Object.fromEntries(Object.entries((f && f.fields) || {}).map(([k, v]) => [k, val(v)]));
+async function rest(method, path, token, body, qs) {
+  const r = await fetch(FS + path + "?key=" + KEY + (qs ? "&" + qs : ""), { method, headers: Object.assign({ "Content-Type": "application/json" }, token ? { Authorization: "Bearer " + token } : {}), body: body ? JSON.stringify(body) : undefined });
+  if (r.status === 404) return null;
+  if (!r.ok) { const e = new Error("firestore " + r.status); e.status = r.status; throw e; }
+  return r.status === 204 ? {} : r.json();
+}
+const fsGet = (path, token) => rest("GET", path, token).then(d => d && dec(d));
+const fsCreate = (col, id, data, token) => rest("POST", col, token, { fields: fields(data) }, "documentId=" + encodeURIComponent(id));
+const fsPatch = (path, data, token) => rest("PATCH", path, token, { fields: fields(data) }, Object.keys(data).map(k => "updateMask.fieldPaths=" + k).join("&"));
+const fsDelete = (path, token) => rest("DELETE", path, token);
+/* Qui utilise déjà cette adresse ? (lecture publique, un document à la fois, jamais de liste) */
+export async function emailOwner(email) { try { return await fsGet("emails/" + encodeURIComponent(emailKey(email))); } catch (e) { return null; } }
+async function idTaken(name) { try { return await fsGet("identifiants/" + encodeURIComponent(name)); } catch (e) { return null; } }
+/* Profil d'un compte : créé s'il manque (anciens comptes), avec la réservation de l'identifiant. */
+export async function syncProfile(user, extra) {
+  if (!user || !user.getIdToken) return null;
+  try {
+    const flag = "sg-prof-" + user.uid; if (!extra && sessionStorage.getItem(flag)) return null;
+    const token = await user.getIdToken();
+    const student = isStudentEmail(user.email);
+    const username = (extra && extra.username) || (student ? String(user.email).split("@")[0] : String(user.displayName || "").toLowerCase().replace(/[^a-z0-9._-]/g, "").slice(0, 24));
+    let prof = await fsGet("comptes/" + user.uid, token);
+    if (!prof) {
+      const email = (extra && extra.email) || (student ? "" : String(user.email || "").toLowerCase());
+      await fsCreate("comptes", user.uid, { username, email, role: student ? "etudiant" : "parent", created: new Date() }, token).catch(() => {});
+      prof = { username, email };
+    }
+    if (username && /^[a-z0-9._-]{3,24}$/.test(username)) await fsCreate("identifiants", username, { uid: user.uid, created: new Date() }, token).catch(() => {});
+    if (!student && user.email) await fsCreate("emails", emailKey(user.email), { uid: user.uid, login: String(user.email).toLowerCase(), role: "parent", created: new Date() }, token).catch(() => {});
+    try { sessionStorage.setItem(flag, "1"); } catch (e) {}
+    return prof;
+  } catch (e) { return null; }
+}
+/* Ajouter ou changer l'adresse e-mail d'un compte élève (page « Mon compte » du site SAM). */
+export async function setEmail(user, email) {
+  email = emailKey(email);
+  if (!isEmail(email) || isStudentEmail(email)) throw new Error("Entre une adresse e-mail valide.");
+  const token = await user.getIdToken();
+  const own = await fsGet("emails/" + encodeURIComponent(email), token).catch(() => null);
+  if (own && own.uid !== user.uid) throw new Error("Cette adresse e-mail est déjà utilisée par un autre compte.");
+  let prof = await fsGet("comptes/" + user.uid, token).catch(() => null);
+  if (!prof) { await syncProfile(user, { username: String(user.email).split("@")[0], email: "" }); prof = { email: "" }; }
+  if (!own) await fsCreate("emails", email, { uid: user.uid, login: String(user.email).toLowerCase(), role: "etudiant", created: new Date() }, token);
+  await fsPatch("comptes/" + user.uid, { email, updated: new Date() }, token);
+  if (prof.email && prof.email !== email) await fsDelete("emails/" + encodeURIComponent(prof.email), token).catch(() => {});
+  return email;
+}
+export async function getProfile(user) { try { return await fsGet("comptes/" + user.uid, await user.getIdToken()); } catch (e) { return null; } }
 
 const ACCENT = {
   adm: ["#A3172C", "#E4596D"], scr: ["#5B3FA0", "#B9A4F2"], mie: ["#1F4E8C", "#8DB4EE"],
   saim: ["grad", "grad"], sam: ["grad", "grad"]
 };
 const ERR = {
-  "auth/email-already-in-use": "Ce nom d’utilisateur (ou cet e-mail) est déjà utilisé.",
+  "sg/email-taken": "Cette adresse e-mail est déjà utilisée par un autre compte.",
+  "auth/email-already-in-use": "Cet identifiant (ou cet e-mail) est déjà utilisé.",
   "auth/invalid-credential": "Identifiant ou mot de passe incorrect.",
   "auth/wrong-password": "Identifiant ou mot de passe incorrect.",
   "auth/user-not-found": "Aucun compte avec cet identifiant.",
@@ -111,12 +177,13 @@ export function createGate(o) {
       </div>
       <form id="sg-form" novalidate>
         <p class="sg-hint" id="sg-mode-hint" hidden></p>
-        <label for="sg-user" id="sg-user-label">Nom d’utilisateur ou e-mail (parent)</label>
+        <label for="sg-user" id="sg-user-label">Identifiant ou e-mail</label>
         <input id="sg-user" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+        <div id="sg-email-row" hidden><label for="sg-email">Adresse e-mail</label><input id="sg-email" type="email" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false"></div>
         <label for="sg-pass">Mot de passe <button type="button" class="sg-link" id="sg-eye">Afficher</button></label>
         <input id="sg-pass" type="password" autocomplete="current-password" required>
         <div id="sg-confirm-row" hidden><label for="sg-confirm">Confirme le mot de passe</label><input id="sg-confirm" type="password" autocomplete="new-password"></div>
-        <p class="sg-hint" id="sg-student-hint" hidden>3 à 24 caractères : lettres sans accent, chiffres, point, tiret ou _. Aucun e-mail demandé : note bien ton mot de passe.</p>
+        <p class="sg-hint" id="sg-student-hint" hidden>Identifiant : 3 à 24 caractères, lettres sans accent, chiffres, point, tiret ou _. Tu pourras te connecter avec ton identifiant ou ton e-mail.</p>
         <button class="sg-btn" id="sg-submit" type="submit">Se connecter</button>
       </form>
       <p class="sg-foot" id="sg-forgot">Mot de passe oublié ? Élève : écris-nous depuis le bouton d’aide d’Admifreeble. Parent : <button type="button" class="sg-link" id="sg-reset">reçois un lien par e-mail</button>.</p>
@@ -143,10 +210,12 @@ export function createGate(o) {
     el.querySelectorAll("[data-sg]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.sg === m)));
     $("#sg-mode-hint").hidden = m === "login"; $("#sg-mode-hint").textContent = HINT[m] || "";
     $("#sg-confirm-row").hidden = m === "login";
-    $("#sg-student-hint").hidden = m !== "student";
-    $("#sg-user-label").textContent = m === "login" ? "Nom d’utilisateur ou e-mail (parent)" : m === "parent" ? "Ton adresse e-mail" : "Nom d’utilisateur";
-    $("#sg-user").type = m === "parent" ? "email" : "text";
-    $("#sg-user").autocomplete = m === "parent" ? "email" : "username";
+    $("#sg-student-hint").hidden = m === "login";
+    $("#sg-email-row").hidden = m === "login";
+    $("#sg-user-label").textContent = m === "login" ? "Identifiant ou e-mail" : "Identifiant";
+    $("#sg-user").type = "text";
+    $("#sg-user").autocomplete = "username";
+    $("#sg-email-row label").textContent = m === "parent" ? "Ton adresse e-mail (pour te connecter et recevoir un nouveau mot de passe)" : "Ton adresse e-mail";
     $("#sg-pass").autocomplete = m === "login" ? "current-password" : "new-password";
     submit.textContent = m === "student" ? "Créer mon compte" : m === "parent" ? "Créer mon compte parent" : "Se connecter";
     msg.textContent = "";
@@ -161,24 +230,35 @@ export function createGate(o) {
   });
   $("#sg-form").addEventListener("submit", async e => {
     e.preventDefault();
-    const id = $("#sg-user").value.trim(), pass = $("#sg-pass").value;
-    if (mode === "student") {
-      if (!/^[a-z0-9._-]{3,24}$/.test(id.toLowerCase())) { msg.textContent = "Nom d’utilisateur : 3 à 24 caractères, lettres sans accent, chiffres, point, tiret ou _."; return; }
-      if (pass.length < 6) { msg.textContent = "Mot de passe trop court : 6 caractères minimum."; return; }
+    const id = $("#sg-user").value.trim(), pass = $("#sg-pass").value, mail = emailKey($("#sg-email").value);
+    if (mode !== "login") {
+      if (!/^[a-z0-9._-]{3,24}$/.test(id.toLowerCase())) { msg.textContent = "Identifiant : 3 à 24 caractères, lettres sans accent, chiffres, point, tiret ou _."; return; }
+      if (!isEmail(mail) || isStudentEmail(mail)) { msg.textContent = "Entre une adresse e-mail valide."; return; }
+      if (pass.length < (mode === "parent" ? 8 : 6)) { msg.textContent = "Mot de passe trop court : " + (mode === "parent" ? 8 : 6) + " caractères minimum."; return; }
       if (pass !== $("#sg-confirm").value) { msg.textContent = "Les deux mots de passe ne sont pas identiques."; return; }
-    } else if (mode === "parent") {
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(id) || isStudentEmail(id)) { msg.textContent = "Entre une adresse e-mail valide."; return; }
-      if (pass.length < 8) { msg.textContent = "Mot de passe trop court : 8 caractères minimum."; return; }
-      if (pass !== $("#sg-confirm").value) { msg.textContent = "Les deux mots de passe ne sont pas identiques."; return; }
-    } else if (!id || !pass) { msg.textContent = "Indique ton identifiant et ton mot de passe."; return; }
+    } else if (!id || !pass) { msg.textContent = "Indique ton identifiant (ou ton e-mail) et ton mot de passe."; return; }
     submit.disabled = true; msg.textContent = mode === "login" ? "Connexion…" : "Création du compte…";
     try {
-      if (mode === "student") {
+      if (mode !== "login") {
         const name = id.toLowerCase();
-        const user = await api.createUser(name + "@" + DOMAIN, pass);
-        if (o.onStudentCreated) await o.onStudentCreated(user, name);
-      } else if (mode === "parent") {
-        await api.createUser(id, pass);
+        if (await emailOwner(mail)) throw { code: "sg/email-taken" };
+        if (await idTaken(name)) throw { code: "auth/email-already-in-use" };
+        const user = await api.createUser(mode === "student" ? name + "@" + DOMAIN : mail, pass);
+        if (mode === "parent" && api.setName) { try { await api.setName(user, name); } catch (x) {} }
+        /* profil + réservations (identifiant, e-mail) : ne bloque jamais la création du compte */
+        try {
+          const token = await user.getIdToken();
+          await fsCreate("comptes", user.uid, { username: name, email: mail, role: mode === "student" ? "etudiant" : "parent", created: new Date() }, token).catch(() => {});
+          await fsCreate("identifiants", name, { uid: user.uid, created: new Date() }, token).catch(() => {});
+          await fsCreate("emails", mail, { uid: user.uid, login: mode === "student" ? name + "@" + DOMAIN : mail, role: mode === "student" ? "etudiant" : "parent", created: new Date() }, token).catch(() => {});
+        } catch (x) {}
+        if (mode === "student" && o.onStudentCreated) await o.onStudentCreated(user, name);
+      } else if (id.includes("@") && !isStudentEmail(id)) {
+        /* connexion avec l'e-mail : élève (adresse rangée dans emails/) ou parent (adresse Firebase) */
+        const own = await emailOwner(id);
+        if (own && own.login && own.login !== emailKey(id)) {
+          try { await api.signIn(own.login, pass); } catch (x) { await api.signIn(id, pass); }
+        } else await api.signIn(id, pass);
       } else await api.signIn(loginEmail(id), pass);
       msg.textContent = "";
     } catch (err) { msg.textContent = authError(err); if (o.onError) o.onError(err); }
@@ -186,7 +266,7 @@ export function createGate(o) {
   });
   $("#sg-reset").addEventListener("click", async () => {
     const m = $("#sg-user").value.trim();
-    if (!m.includes("@") || isStudentEmail(m)) { msg.textContent = "Écris d’abord ton adresse e-mail de parent dans le champ « identifiant »."; return; }
+    if (!m.includes("@") || isStudentEmail(m)) { msg.textContent = "Écris d’abord ton adresse e-mail de parent dans le champ « Identifiant ou e-mail »."; return; }
     try { await api.resetPassword(m); msg.textContent = "E-mail envoyé : pense à regarder dans les spams."; }
     catch (err) { msg.textContent = authError(err); }
   });

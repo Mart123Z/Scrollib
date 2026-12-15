@@ -20,6 +20,59 @@ service cloud.firestore {
     // Compte administrateur : le nom d'utilisateur « mat ».
     function isAdmin() { return signedIn() && request.auth.token.email == 'mat@fiches-ieseg.example.com'; }
 
+    // Rôles donnés depuis le panel admin (comptes/{uid}.roles) : « moderateur » peut publier annonces et
+    // dates du calendrier et traiter les tickets ; « beta » voit les fonctions en test.
+    function hasRole(r) {
+      return signedIn() && exists(/databases/$(database)/documents/comptes/$(request.auth.uid))
+        && get(/databases/$(database)/documents/comptes/$(request.auth.uid)).data.get('roles', []).hasAny([r]);
+    }
+    function isMod() { return isAdmin() || hasRole('moderateur'); }
+
+    // ---------------- COMPTES (écran de connexion commun + panel admin du site SAM) ----------------
+    // Profil : identifiant, vraie adresse e-mail, type de compte, rôles. Chacun lit le sien, l'admin lit tout.
+    // L'élève peut seulement changer son e-mail ; les rôles ne sont donnés que par l'admin.
+    match /comptes/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow create: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['username', 'email', 'role', 'created', 'updated'])
+        && request.resource.data.username is string && request.resource.data.username.size() <= 40
+        && request.resource.data.email is string && request.resource.data.email.size() <= 200
+        && request.resource.data.role in ['etudiant', 'parent'];
+      allow update: if isAdmin() || (isOwner(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['email', 'updated'])
+        && request.resource.data.email is string && request.resource.data.email.size() <= 200);
+      allow delete: if isAdmin();
+    }
+    // Adresse e-mail → compte : permet de se connecter avec l'e-mail. Lisible un par un (jamais en liste,
+    // sauf par l'admin), créé par le propriétaire de l'adresse, jamais modifié.
+    match /emails/{key} {
+      allow get: if true;
+      allow list: if isAdmin();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'login', 'role', 'created'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.login == request.auth.token.email
+        && key == key.lower() && key.size() <= 200 && key.matches('[^@ ]+@[^@ ]+[.][^@ ]+');
+      allow delete: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+    }
+    // Identifiant réservé → compte (aucune donnée personnelle dedans).
+    match /identifiants/{name} {
+      allow get: if true;
+      allow list: if isAdmin();
+      allow create: if signedIn() && request.resource.data.keys().hasOnly(['uid', 'created'])
+        && request.resource.data.uid == request.auth.uid && name.matches('[a-z0-9._-]{3,24}');
+      allow delete: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+    }
+    // Réglages du site lus par tout le monde (prix, mode examen, promo), modifiés depuis le panel admin.
+    match /config/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    // Journal du panel admin.
+    match /adminlog/{id} {
+      allow read, create: if isAdmin();
+    }
+
     // ---------------- ADMIFREEBLE ----------------
     // Progression, statuts et post-its : chaque compte ne voit que les siens.
     // (Scrollib LIT ce document pour afficher la progression Admifreeble, sans jamais l'écrire.)
@@ -38,7 +91,9 @@ service cloud.firestore {
     function isUltra(uid) {
       return exists(/databases/$(database)/documents/abonnements/$(uid))
         && get(/databases/$(database)/documents/abonnements/$(uid)).data.get('plan', 'free') == 'ultra'
-        && get(/databases/$(database)/documents/abonnements/$(uid)).data.get('statut', 'actif') != 'expire';
+        && get(/databases/$(database)/documents/abonnements/$(uid)).data.get('statut', 'actif') != 'expire'
+        && (!(get(/databases/$(database)/documents/abonnements/$(uid)).data.get('fin', null) is timestamp)
+          || get(/databases/$(database)/documents/abonnements/$(uid)).data.fin > request.time);
     }
     match /users/{uid}/agenda/{id} {
       allow read: if isOwner(uid) && (isAdmin() || isUltra(uid));
@@ -72,11 +127,11 @@ service cloud.firestore {
     // Annonces et calendrier : lisibles par tous les connectés, modifiables par l'admin seulement.
     match /announcements/{id} {
       allow read: if signedIn();
-      allow write: if isAdmin();
+      allow write: if isMod();
     }
     match /events/{id} {
       allow read: if signedIn();
-      allow write: if isAdmin();
+      allow write: if isMod();
     }
 
     // Tickets : chacun crée et lit les siens ; l'admin lit tout, répond et supprime.
@@ -86,8 +141,8 @@ service cloud.firestore {
         && request.resource.data.status == 'ouvert'
         && request.resource.data.subject is string && request.resource.data.subject.size() <= 120
         && request.resource.data.body is string && request.resource.data.body.size() <= 4000;
-      allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
-      allow update, delete: if isAdmin();
+      allow read: if isMod() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow update, delete: if isMod();
     }
 
     // ---------------- SCROLLIB ----------------
@@ -211,12 +266,12 @@ service cloud.firestore {
 
     // ---------------- ABONNEMENTS (site SAM, page « Mon compte ») ----------------
     // Plan, période, dates et factures. Chacun LIT les siens (et un parent autorisé, ceux de son
-    // enfant) ; PERSONNE ne peut les écrire depuis un site, pas même l'administrateur : seul le
-    // serveur de paiement les écrit, avec le SDK Admin de Firebase (qui ne passe pas par ces
-    // règles). Sinon, n'importe qui pourrait s'offrir Ultra.
+    // enfant). Le serveur de paiement les écrit avec le SDK Admin de Firebase (qui ne passe pas par
+    // ces règles) ; depuis un site, SEUL l'administrateur peut les écrire (panel admin : abonnement
+    // offert, avec une date de fin). Personne d'autre : sinon, n'importe qui pourrait s'offrir Ultra.
     match /abonnements/{uid} {
       allow read: if isOwner(uid) || isAdmin() || parentOf(uid);
-      allow write: if false;
+      allow write: if isAdmin();
     }
     match /abonnements/{uid}/factures/{factureId} {
       allow read: if isOwner(uid) || isAdmin() || parentOf(uid);
