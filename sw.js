@@ -1,8 +1,8 @@
 /* Scrollib : fonctionne aussi hors ligne (dernière version chargée).
    Réseau d'abord : chaque mise à jour du site ou des cours est prise tout de suite ;
    sans réseau, on sert la copie gardée en cache. */
-const CACHE = "scrollib-v9";
-const SHELL = ["./", "index.html", "app.css?v=6", "app.js?v=5", "connexion.js?v=2", "config.js?v=1", "manifest.webmanifest",
+const CACHE = "scrollib-v10";
+const SHELL = ["./", "index.html", "app.css?v=6", "app.js?v=6", "connexion.js?v=2", "config.js?v=1", "manifest.webmanifest",
   "vendor/katex/katex.min.css", "vendor/katex/katex.min.js", "data/courses.json", "icons/icon-192.png?v=2"];
 
 self.addEventListener("install", e => {

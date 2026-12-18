@@ -35,6 +35,18 @@ const COLORS = {
   efb:      { c: "#3B5BA9", soft: "#E4EAF7", dark: "#93ADEA" },
   scratch:  { c: "#B8641A", soft: "#FAEBDD", dark: "#F2AE6B", bg: "#9A5213" },
   aptb:     { c: "#9C2A6E", soft: "#F6E3EE", dark: "#E58BBE" },
+  // Semestre 2
+  projman:  { c: "#B4491B", soft: "#F6E9E4", dark: "#E79E7E" },
+  compta:   { c: "#0B6E66", soft: "#E2EEED", dark: "#7EE7DE" },
+  stats:    { c: "#1D5FA8", soft: "#E4ECF5", dark: "#7EB0E7" },
+  fakestats:{ c: "#7A5A00", soft: "#EFEBE0", dark: "#E7CB7E" },
+  algo:     { c: "#6B4226", soft: "#EDE8E5", dark: "#D7AC8E" },
+  web:      { c: "#4A5568", soft: "#E9EBED", dark: "#A6AFBF" },
+  solid:    { c: "#4F7A1C", soft: "#EAEFE4", dark: "#B7E283" },
+  crea:     { c: "#C2256B", soft: "#F8E5ED", dark: "#E67FAD" },
+  divers:   { c: "#7B2D8E", soft: "#EFE6F1", dark: "#CB8BDA" },
+  socio:    { c: "#96560C", soft: "#F2EBE2", dark: "#E7B67E" },
+  lv2:      { c: "#A8323E", soft: "#F5E6E8", dark: "#DC8992" },
   grand:    { c: "#3A4A6B", soft: "#E6EAF2", dark: "#9FB2DA" },
   home:     { c: "#3A4A6B", soft: "#E6EAF2", dark: "#9FB2DA" }
 };

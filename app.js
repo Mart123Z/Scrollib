@@ -135,11 +135,12 @@ async function loadState() {
   S.st = { cards, likes, settings: st, v: 1 };
   if (!S.st.settings) S.st.settings = defaultSettings();
   const s = S.st.settings;
+  if (!SEMS.includes(s.sem)) s.sem = 1;
   s.courses = (s.courses || []).filter(id => courseOf(id));
+  fillCourses(s);
   s.types = (s.types || []).filter(k => TYPES.some(t => t.k === k));
   if (!s.types.length) s.types = TYPES.map(t => t.k);
   if (typeof s.useAdmi !== "boolean") s.useAdmi = false;
-  if (!SEMS.includes(s.sem)) s.sem = 1;
   if (!s.look) { try { s.look = JSON.parse(localStorage.getItem(LOOK_KEY) || "null") || undefined; } catch (e) {} }
   applyLook(look());
   if (local && !remote) { S.dirty = true; flush(); }
@@ -148,6 +149,11 @@ async function loadState() {
 /* =====================================================================
    Contenu
    ===================================================================== */
+/* Aucune matière retenue pour le semestre choisi (ex. S2 choisi avant l'arrivée des cartes) : on les prend toutes. */
+function fillCourses(s) {
+  if (!s.courses.some(id => (courseOf(id) || {}).sem === s.sem)) s.courses = S.data.courses.filter(c => c.sem === s.sem && c.n).map(c => c.id);
+}
+const semSoon = n => !S.data.courses.some(c => c.sem === n && c.n);   // semestre listé, cartes à venir
 async function fetchJSON(url) {
   const r = await fetch(url, { cache: "no-cache" });
   if (!r.ok) throw new Error(url + " : " + r.status);
@@ -357,8 +363,8 @@ function fitBody(el) {
   });
 }
 function emptyFeed() {
-  feed.innerHTML = `<div class="empty"><h2>Rien à scroller</h2><p>${S.session ? "Cette session est vide." : "Aucune carte pour ce semestre et ces matières. Choisis d’autres matières ou un autre semestre."}</p>
-    <button type="button" data-open-sheet>${S.session ? "Quitter la session" : "Choisir mes matières"}</button></div>`;
+  feed.innerHTML = `<div class="empty"><h2>Rien à scroller</h2><p>${S.session ? "Cette session est vide." : semSoon(settings().sem) ? "Les cartes du S" + settings().sem + " arrivent bientôt. En attendant, tu peux revenir sur un autre semestre." : "Aucune carte pour ce semestre et ces matières. Choisis d’autres matières ou un autre semestre."}</p>
+    <button type="button" data-open-sheet>${S.session ? "Quitter la session" : semSoon(settings().sem) ? "Changer de semestre" : "Choisir mes matières"}</button></div>`;
   setColor("#3A4A6B");
 }
 function setColor(col) {
@@ -503,9 +509,10 @@ function renderSheet() {
   }).join("");
   const cs = S.data.courses.filter(c => c.sem === d.sem);
   $("#courses-lbl").textContent = "Matières du S" + d.sem;
-  $("#courses").innerHTML = cs.length ? cs.map(c => `<button type="button" class="cbtn" style="--cc:${c.bg}" data-course="${c.id}" aria-pressed="${d.courses.includes(c.id)}" ${c.n ? "" : "disabled"}><i></i>${esc(c.short)} <small>${c.n}</small></button>`).join("")
+  $("#courses").innerHTML = cs.length ? cs.map(c => `<button type="button" class="cbtn" style="--cc:${c.bg}" data-course="${c.id}" aria-pressed="${d.courses.includes(c.id)}" ${c.n ? "" : "disabled"}><i></i>${esc(c.short)} <small>${c.n || "bientôt"}</small></button>`).join("")
     : `<p class="note" style="margin:0">Pas encore de cours pour le S${d.sem} sur Admifreeble. Ils apparaîtront ici dès qu’ils y seront ajoutés.</p>`;
-  $("#all-courses").hidden = !cs.length;
+  $("#all-courses").hidden = !cs.some(c => c.n);
+  const soon = cs.length > 0 && !cs.some(c => c.n);
   const allOn = cs.filter(c => c.n).every(c => d.courses.includes(c.id));
   $("#all-courses").textContent = allOn ? "Tout décocher" : "Tout cocher";
   const counts = {};
@@ -514,8 +521,8 @@ function renderSheet() {
   const total = cs.filter(c => d.courses.includes(c.id)).reduce((a, c) => a + Object.entries(c.counts || {}).filter(([t]) => d.types.includes(typeKeyOf(t))).reduce((x, [, n]) => x + n, 0), 0);
   const nc = cs.filter(c => d.courses.includes(c.id)).length;
   const btn = $("#apply");
-  btn.textContent = total ? `C’est parti · ${nc} matière${nc > 1 ? "s" : ""} · ${total} cartes` : "Choisis au moins une matière";
-  btn.disabled = !total;
+  btn.textContent = total ? `C’est parti · ${nc} matière${nc > 1 ? "s" : ""} · ${total} cartes` : soon ? `Choisir le S${d.sem} · cartes à venir` : "Choisis au moins une matière";
+  btn.disabled = !total && !soon;
 }
 $("#sheet").addEventListener("click", e => {
   const d = draft; if (!d) return;
