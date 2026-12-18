@@ -59,6 +59,11 @@ code.fx .dots { color: var(--muted); }
 .dr input.g.ko, .dr select.g.ko { border-color: var(--bad); background: var(--bad-soft); }
 .dr input.g.tl { border-color: var(--gold); background: var(--gold-soft); }
 .dr .res { font-weight: 600; }
+.sv-cos .l { position: absolute; left: 0px; top: 0px; bottom: 0px; width: 92px; background: rgb(255, 255, 255); border-right: 1px solid rgb(230, 223, 214); padding: 8px; }
+.sv-lib .g { display: flex; gap: 12px; padding: 16px; justify-content: center; }
+.sv-lib .g div { width: 84px; border: 1.5px solid rgb(222, 213, 202); border-radius: 9px; text-align: center; padding: 8px 4px 6px; font-size: 11px; }
+.sv-lib .g div.hot { border-color: rgb(184, 100, 26); background: rgb(251, 241, 230); }
+.sv-lib .g svg { width: 60px; height: 52px; margin: 0px auto 5px; border-radius: 4px; }
 .xm .tbl table { border-collapse: collapse; width: 100%; }
 .xm .tbl.xdata { display: inline-block; max-width: 100%; }
 .xm .tbl.xdata th, .xm .tbl.xdata td { text-align: center; padding: 6px 12px; }
