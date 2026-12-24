@@ -53,6 +53,20 @@ code.fx .dots { color: var(--muted); }
 .mplot .mlab.k-old { fill: var(--muted); }
 .tbl caption { text-align: left; font-size: 12px; color: var(--muted); padding: 7px 12px 0px; font-weight: 600; letter-spacing: 0.04em; }
 .efb-q .res { border: 2px solid var(--accent); border-radius: 12px; padding: 14px 16px; margin: 14px 0px; background: var(--accent-soft); }
+.pm-net path.ah { fill: var(--muted); stroke: none; }
+.pm-net path.ah.cr { fill: var(--accent); }
+.pm-t .g { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 0px 0px 14px; }
+.pm-t .g label { font-size: 13.5px; color: var(--muted); display: grid; gap: 4px; }
+pre.py { font: 400 13.5px / 1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--surface); color: var(--ink); border-top-color: ; border-top-style: ; border-top-width: ; border-right-color: ; border-right-style: ; border-right-width: ; border-bottom-color: ; border-bottom-style: ; border-bottom-width: ; border-image-source: ; border-image-slice: ; border-image-width: ; border-image-outset: ; border-image-repeat: ; border-left: 4px solid var(--accent); border-radius: 10px; padding: 11px 14px; margin: 12px 0px; overflow-x: auto; white-space: pre; text-align: left; tab-size: 4; }
+pre.py.out { border-left-color: var(--muted); background: var(--paper); }
+pre.py.out::before { content: "Output"; display: block; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+pre.py.bad { border-left-color: var(--bad); }
+.ps { color: var(--ok); }
+.pk { color: var(--accent); font-weight: 700; }
+.pf { color: var(--accent); }
+.opts pre.py { margin: 0px; padding: 6px 10px; }
+.qf-g .ax, .qf-g .l { fill: none; stroke: var(--muted); stroke-width: 1.4; }
+.qf-t .tbl table { width: 100%; }
 .dr input.g { font: inherit; color: var(--ink); background: var(--paper); border-top-color: ; border-top-style: ; border-top-width: ; border-right-color: ; border-right-style: ; border-right-width: ; border-left-color: ; border-left-style: ; border-left-width: ; border-image-source: ; border-image-slice: ; border-image-width: ; border-image-outset: ; border-image-repeat: ; border-bottom: 2px solid var(--accent); border-radius: 6px; padding: 2px 8px; min-width: 90px; width: auto; max-width: 100%; }
 .dr select.g { font: inherit; color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; max-width: 100%; }
 .dr input.g.ok, .dr select.g.ok { border-color: var(--ok); background: var(--ok-soft); }
