@@ -67,6 +67,9 @@ pre.py.bad { border-left-color: var(--bad); }
 .opts pre.py { margin: 0px; padding: 6px 10px; }
 .qf-g .ax, .qf-g .l { fill: none; stroke: var(--muted); stroke-width: 1.4; }
 .qf-t .tbl table { width: 100%; }
+.fa-s tr.t td { font-weight: 700; border-top: 1.5px solid var(--ink); }
+.xq2 .t { display: grid; grid-template-columns: auto minmax(0px, 1fr) auto; gap: 4px 12px; align-items: start; }
+.xq2 .t p { margin: 0px; }
 .dr input.g { font: inherit; color: var(--ink); background: var(--paper); border-top-color: ; border-top-style: ; border-top-width: ; border-right-color: ; border-right-style: ; border-right-width: ; border-left-color: ; border-left-style: ; border-left-width: ; border-image-source: ; border-image-slice: ; border-image-width: ; border-image-outset: ; border-image-repeat: ; border-bottom: 2px solid var(--accent); border-radius: 6px; padding: 2px 8px; min-width: 90px; width: auto; max-width: 100%; }
 .dr select.g { font: inherit; color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; max-width: 100%; }
 .dr input.g.ok, .dr select.g.ok { border-color: var(--ok); background: var(--ok-soft); }
